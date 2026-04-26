@@ -1,0 +1,2192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Runebond LP Dashboard</title>
+  <meta name="description" content="Live operating view for the Runebond LP — investor APY, gross LP yield, bonded capital and 30-day exit fees.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0a0a0c;
+      --bg-deep:#070708;
+      --surface:#121216;
+      --surface-2:#1a1a1f;
+      --surface-3:#22222a;
+      --line:rgba(245,240,227,0.06);
+      --line-2:rgba(245,240,227,0.12);
+      --line-strong:rgba(245,240,227,0.22);
+      --text:#f5f0e3;
+      --text-2:#a39d8d;
+      --text-3:#62604f;
+      --text-mute:#3a3833;
+      --accent:#c9a063;
+      --accent-2:#e3bd80;
+      --accent-soft:rgba(201,160,99,0.10);
+      --accent-line:rgba(201,160,99,0.32);
+      --pos:#8fb178;
+      --pos-soft:rgba(143,177,120,0.12);
+      --neg:#cf5c5c;
+      --neg-soft:rgba(207,92,92,0.10);
+      --warn:#d4a056;
+      --serif:'Fraunces','Source Serif Pro',Georgia,'Times New Roman',serif;
+      --sans:'Inter',system-ui,-apple-system,sans-serif;
+      --mono:'JetBrains Mono','SF Mono',Consolas,monospace;
+      --radius:4px;
+      --radius-md:8px;
+    }
+    html{font-family:var(--sans);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01','tnum'}
+    body{min-height:100vh;background:var(--bg);font-size:14px;line-height:1.55;overflow-x:hidden;font-weight:400}
+    a{color:inherit;text-decoration:none}
+    button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+    .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+    .container{max-width:1240px;margin:0 auto;padding:0 36px}
+    @media(max-width:760px){.container{padding:0 18px}}
+
+    /* ─── Top bar — paper thin ─── */
+    .topbar{position:sticky;top:0;z-index:40;background:rgba(10,10,12,0.92);backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--line)}
+    .topbar-inner{display:flex;align-items:center;gap:18px;height:48px}
+    .brand{display:flex;align-items:center;gap:10px;flex:none}
+    .brand-mark{width:6px;height:18px;background:var(--accent);border-radius:1px}
+    .brand-name{font-family:var(--serif);font-style:italic;font-weight:400;font-size:14px;letter-spacing:.4px;color:var(--text)}
+    .brand-name::after{content:'·';margin:0 8px;color:var(--text-3);font-style:normal}
+    .brand-tag{font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text-2)}
+    .topbar-spacer{flex:1}
+    .topbar-meta{display:flex;align-items:center;gap:14px;font-size:11px;color:var(--text-2);flex:none;font-variant-numeric:tabular-nums}
+    .topbar-meta > *:not(:last-child)::after{content:'';display:inline-block;width:1px;height:12px;background:var(--line-2);margin-left:14px;vertical-align:middle}
+    .addr-mono{font-family:var(--mono);font-size:11px;color:var(--text-2);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .15s}
+    .addr-mono:hover{color:var(--accent)}
+    .stamp{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-3)}
+    .stamp .stamp-val{color:var(--text-2);font-weight:500;letter-spacing:.4px;text-transform:none;margin-left:6px}
+    .live-dot{display:inline-flex;align-items:center;gap:6px;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent)}
+    .live-dot::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px rgba(201,160,99,.55);animation:livePulse 2.4s ease-in-out infinite}
+    @keyframes livePulse{0%,100%{opacity:1}50%{opacity:.55}}
+    .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text-2);cursor:pointer;transition:all .18s}
+    .icon-btn:hover{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft)}
+    .icon-btn:disabled{opacity:.5;cursor:wait}
+    .stale-flag{font-size:10px;font-weight:500;letter-spacing:.6px;text-transform:uppercase;color:var(--warn);background:rgba(212,160,86,.10);border:1px solid rgba(212,160,86,.32);padding:3px 9px;border-radius:999px}
+    @media(max-width:760px){
+      .topbar-inner{flex-wrap:wrap;height:auto;padding:10px 0;gap:10px}
+      .topbar-meta{order:3;flex-basis:100%;font-size:10px;gap:10px}
+      .topbar-meta > *:not(:last-child)::after{margin-left:10px}
+    }
+
+    /* ─── Hero — editorial center stage ─── */
+    .hero{padding:84px 0 56px;text-align:center;position:relative}
+    .hero::before,.hero::after{content:'';position:absolute;left:50%;transform:translateX(-50%);width:48px;height:1px;background:var(--accent);opacity:.5}
+    .hero::before{top:54px}
+    .hero::after{display:none}
+    .eyebrow{display:inline-flex;align-items:center;gap:14px;font-size:10px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:var(--text-3);margin-bottom:36px}
+    .eyebrow .sep{width:24px;height:1px;background:var(--line-2);display:inline-block}
+    .display-lead{font-family:var(--serif);font-style:italic;font-weight:300;font-size:24px;color:var(--text-2);margin-bottom:14px;letter-spacing:.2px}
+    .display-num{font-family:var(--serif);font-weight:300;font-variation-settings:'opsz' 144;font-size:clamp(82px,14vw,168px);line-height:.95;letter-spacing:-3px;color:var(--text);font-variant-numeric:tabular-nums;display:inline-flex;align-items:flex-start;justify-content:center;position:relative}
+    .display-num .pct-mark{font-size:.42em;color:var(--accent);margin-left:8px;margin-top:.18em;font-weight:400}
+    .display-num .loading{font-family:var(--sans);font-size:.18em;font-weight:400;color:var(--text-mute);font-style:italic;align-self:center}
+    .display-trail{font-family:var(--serif);font-style:italic;font-weight:300;font-size:20px;color:var(--text-2);margin-top:18px;letter-spacing:.2px}
+    .display-trail .accent-text{color:var(--accent);font-style:normal;font-family:var(--sans);font-weight:500;font-size:14px;text-transform:uppercase;letter-spacing:1.6px;padding:0 4px;border-bottom:1px solid var(--accent-line);margin:0 4px}
+    .est-badge{display:inline-block;margin-top:24px;font-size:10px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;color:var(--text-3);padding:5px 14px;border:1px solid var(--line-2);border-radius:999px;cursor:help}
+    .est-badge:hover{color:var(--text-2);border-color:var(--line-strong)}
+
+    /* sparkline — interactive */
+    .hero-spark{margin:48px auto 36px;max-width:720px}
+    .spark-label{font-size:9.5px;font-weight:500;letter-spacing:2.4px;text-transform:uppercase;color:var(--text-3);text-align:center;margin-bottom:18px;display:flex;align-items:center;justify-content:center;gap:14px}
+    .spark-label::before,.spark-label::after{content:'';width:48px;height:1px;background:var(--line-2)}
+    .spark-stage{position:relative;width:100%;padding-right:48px;padding-bottom:18px}
+    .spark-canvas{position:relative;height:84px;width:100%;cursor:crosshair}
+    .spark-canvas svg{width:100%;height:100%;display:block;overflow:visible}
+    .spark-yaxis{position:absolute;right:0;top:0;bottom:18px;width:46px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--text-3);font-variant-numeric:tabular-nums;letter-spacing:.2px;pointer-events:none;text-align:left;padding-left:8px;border-left:1px dashed var(--line-2)}
+    .spark-yaxis span{line-height:1;transform:translateY(-50%)}
+    .spark-yaxis span:first-child{transform:translateY(0)}
+    .spark-yaxis span:last-child{transform:translateY(-100%)}
+    .spark-xaxis{position:absolute;left:0;right:46px;bottom:0;display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--text-3);font-variant-numeric:tabular-nums;letter-spacing:.2px;pointer-events:none}
+    .spark-grid{position:absolute;inset:0;pointer-events:none}
+    .spark-grid line{stroke:var(--line);stroke-dasharray:1 3}
+    .spark-cursor{stroke:var(--accent);stroke-width:1;stroke-dasharray:2 3;opacity:0;transition:opacity .12s}
+    .spark-canvas.hovering .spark-cursor{opacity:.6}
+    .spark-dot{fill:var(--accent);stroke:var(--bg);stroke-width:2;opacity:0;transition:opacity .12s}
+    .spark-canvas.hovering .spark-dot{opacity:1}
+    .spark-tooltip{position:absolute;pointer-events:none;background:var(--surface-2);border:1px solid var(--line-strong);border-radius:6px;padding:8px 12px;font-size:11px;color:var(--text);font-family:var(--sans);line-height:1.5;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.45);opacity:0;transform:translate(-50%,calc(-100% - 12px));transition:opacity .12s;z-index:5}
+    .spark-canvas.hovering .spark-tooltip{opacity:1}
+    .spark-tooltip .tt-date{font-size:9px;font-weight:500;letter-spacing:1.4px;text-transform:uppercase;color:var(--text-3);margin-bottom:3px}
+    .spark-tooltip .tt-val{font-family:var(--mono);font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums;font-size:13px}
+    .spark-tooltip::after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%) rotate(45deg);width:8px;height:8px;background:var(--surface-2);border-right:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+
+    /* formula row */
+    .formula{display:inline-flex;align-items:baseline;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums;padding-top:24px;border-top:1px solid var(--line);max-width:780px;margin:0 auto}
+    .formula .seg{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
+    .formula .lbl{font-size:9.5px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text-3)}
+    .formula .val{font-weight:500;color:var(--text);font-size:14px}
+    .formula .val.accent{color:var(--accent)}
+    .formula .op{color:var(--text-3);font-size:14px;font-weight:300}
+
+    @media(max-width:760px){
+      .hero{padding:48px 0 36px}
+      .hero::before{top:30px}
+      .display-lead,.display-trail{font-size:16px}
+      .eyebrow{font-size:9px;letter-spacing:2px;gap:10px;margin-bottom:24px}
+      .formula{font-size:12px;gap:4px 10px}
+    }
+
+    /* ─── Vitals — 4 columns of pure type ─── */
+    .vitals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:64px}
+    .vital{padding:28px 32px;position:relative;min-width:0}
+    .vital + .vital::before{content:'';position:absolute;left:0;top:18%;bottom:18%;width:1px;background:var(--line)}
+    .vital-label{font-size:9.5px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text-3);margin-bottom:14px}
+    .vital-value{font-family:var(--serif);font-weight:400;font-size:30px;letter-spacing:-.6px;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+    .vital-value.accent{color:var(--accent)}
+    .vital-sub{margin-top:8px;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums;letter-spacing:.2px}
+    .vital-value .loading{font-family:var(--sans);font-style:italic;font-weight:400;font-size:16px;color:var(--text-mute)}
+    @media(max-width:880px){
+      .vitals{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .vital{padding:22px 22px}
+      .vital:nth-child(2)::before{display:block}
+      .vital:nth-child(3)::before{display:none}
+      .vital:nth-child(3),.vital:nth-child(4){border-top:1px solid var(--line)}
+    }
+
+    /* ─── Section nav — segmented underline, refined ─── */
+    .section-nav{display:flex;align-items:center;justify-content:center;gap:0;border-bottom:1px solid var(--line);margin-bottom:36px;flex-wrap:wrap;position:relative}
+    .section-nav-rule-left,.section-nav-rule-right{flex:1;height:1px;min-width:24px}
+    .section-btn{position:relative;font-family:var(--sans);font-size:13px;font-weight:500;color:var(--text-3);padding:18px 28px;display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap;transition:color .18s;letter-spacing:.2px;border-bottom:1px solid transparent;margin-bottom:-1px}
+    .section-btn:hover{color:var(--text-2)}
+    .section-btn:focus-visible{outline:none;color:var(--text)}
+    .section-btn.active{color:var(--text);border-bottom-color:var(--accent)}
+    .section-btn .count{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--text-3);font-variant-numeric:tabular-nums}
+    .section-btn.active .count{color:var(--accent)}
+    @media(max-width:760px){
+      .section-nav{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:0 4px}
+      .section-nav::-webkit-scrollbar{display:none}
+      .section-btn{padding:14px 18px;font-size:12px}
+    }
+
+    /* ─── Panel ─── */
+    .panel{padding:0 0 48px;animation:fadeIn .35s ease-out}
+    .panel[hidden]{display:none}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+    .panel-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:24px}
+    .panel-title{font-family:var(--serif);font-style:italic;font-weight:400;font-size:24px;letter-spacing:-.2px;color:var(--text);line-height:1.2}
+    .panel-sub{margin-top:6px;font-size:13px;color:var(--text-2);max-width:520px;line-height:1.55}
+    .panel-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;flex:none}
+    .filter-input{font-size:12px;font-family:var(--sans);color:var(--text);background:transparent;border:0;border-bottom:1px solid var(--line-2);padding:6px 4px 6px 22px;min-width:200px;width:240px;letter-spacing:.2px;transition:border-color .15s;background-image:url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2714%27%20height%3D%2714%27%20viewBox%3D%270%200%2014%2014%27%20fill%3D%27none%27%20stroke%3D%27%2362604f%27%20stroke-width%3D%271.5%27%3E%3Ccircle%20cx%3D%276%27%20cy%3D%276%27%20r%3D%274.5%27%2F%3E%3Cpath%20d%3D%27M9.5%209.5%2013%2013%27/%3E%3C%2Fsvg%3E");background-repeat:no-repeat;background-position:left center;background-size:14px}
+    .filter-input::placeholder{color:var(--text-3);font-style:italic}
+    .filter-input:focus{outline:none;border-bottom-color:var(--accent)}
+    .panel-count{font-family:var(--mono);font-size:11px;color:var(--text-3);letter-spacing:.4px;font-variant-numeric:tabular-nums}
+    .panel-status{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:500;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-3)}
+    .panel-status::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--text-3)}
+    .panel-status[data-tone="live"]{color:var(--accent)}
+    .panel-status[data-tone="live"]::before{background:var(--accent);box-shadow:0 0 5px rgba(201,160,99,.5)}
+    .panel-status[data-tone="loading"]::before{background:var(--text-2);animation:pulse 1.4s ease-in-out infinite}
+    .panel-status[data-tone="warning"]{color:var(--warn)}
+    .panel-status[data-tone="warning"]::before{background:var(--warn)}
+    .panel-status[data-tone="cached"]{color:var(--warn)}
+    .panel-status[data-tone="cached"]::before{background:var(--warn)}
+    @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+    .panel-summary{display:flex;align-items:baseline;gap:0;flex-wrap:wrap;padding:18px 0;margin-bottom:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+    .panel-summary > div{flex:1;min-width:170px;padding:0 28px;border-left:1px solid var(--line);position:relative}
+    .panel-summary > div:first-child{border-left:0;padding-left:0}
+    .panel-summary .key{display:block;font-size:9.5px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text-3);margin-bottom:6px}
+    .panel-summary .val{font-family:var(--serif);font-weight:400;font-size:22px;color:var(--text);letter-spacing:-.4px;line-height:1.2}
+    .panel-summary .val.pos{color:var(--pos)}
+    .panel-summary .val.neg{color:var(--neg)}
+    .panel-summary .note{display:block;margin-top:5px;font-size:10.5px;color:var(--text-3);font-family:var(--sans)}
+
+    /* ─── Tables — minimal, no card wrap ─── */
+    .table-container{position:relative;width:100%;overflow:auto;max-height:640px}
+    table{width:100%;min-width:780px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+    thead th{position:sticky;top:0;background:var(--bg);text-align:left;padding:14px 20px 14px 0;font-size:9.5px;font-weight:500;text-transform:uppercase;letter-spacing:2px;color:var(--text-3);border-bottom:1px solid var(--line-2);white-space:nowrap;z-index:1}
+    thead th:first-child{padding-left:0}
+    tbody td{padding:16px 20px 16px 0;font-size:13px;border-bottom:1px solid var(--line);color:var(--text);vertical-align:middle}
+    tbody td:first-child{padding-left:0}
+    tbody tr:last-child td{border-bottom:0}
+    tbody tr{transition:background-color .12s}
+    tbody tr:hover td{background:rgba(245,240,227,.020)}
+    tbody tr.table-message td{text-align:center;color:var(--text-3);padding:48px 20px;font-style:italic;font-family:var(--serif);font-size:14px}
+
+    .th-sort{display:inline-flex;align-items:center;gap:6px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer}
+    .th-sort:hover{color:var(--text-2)}
+    .th-sort.active{color:var(--text)}
+    .sort-indicator{display:inline-flex;align-items:center;justify-content:center;min-width:12px;height:12px;font-size:9px;color:var(--text-3);font-weight:500}
+    .th-sort.active .sort-indicator{color:var(--accent)}
+
+    /* per-table column widths + alignment */
+    table[data-table="investors"] th:nth-child(1),
+    table[data-table="investors"] td:nth-child(1){width:30%}
+    table[data-table="investors"] th:nth-child(2),
+    table[data-table="investors"] td:nth-child(2){width:13%;text-align:right}
+    table[data-table="investors"] th:nth-child(3),
+    table[data-table="investors"] td:nth-child(3){width:11%;text-align:right}
+    table[data-table="investors"] th:nth-child(4),
+    table[data-table="investors"] td:nth-child(4){width:14%;text-align:right}
+    table[data-table="investors"] th:nth-child(5),
+    table[data-table="investors"] td:nth-child(5){width:14%;text-align:right}
+    table[data-table="investors"] th:nth-child(6),
+    table[data-table="investors"] td:nth-child(6){width:18%;text-align:right}
+    table[data-table="bonds"] th:nth-child(1),
+    table[data-table="bonds"] td:nth-child(1){width:48px;text-align:right}
+    table[data-table="bonds"] th:nth-child(3),
+    table[data-table="bonds"] td:nth-child(3){width:24%;text-align:right}
+    table[data-table="bonds"] th:nth-child(4),
+    table[data-table="bonds"] td:nth-child(4){width:14%;text-align:right}
+    table[data-table="exits"] th:nth-child(1),
+    table[data-table="exits"] td:nth-child(1){width:16%}
+    table[data-table="exits"] th:nth-child(2),
+    table[data-table="exits"] td:nth-child(2){width:24%}
+    table[data-table="exits"] th:nth-child(3),
+    table[data-table="exits"] td:nth-child(3){width:18%;text-align:right}
+    table[data-table="exits"] th:nth-child(4),
+    table[data-table="exits"] td:nth-child(4){width:20%;text-align:right}
+    table[data-table="exits"] th:nth-child(5),
+    table[data-table="exits"] td:nth-child(5){width:22%;text-align:right}
+    tbody td[data-label] > div{text-align:inherit}
+    table[data-table="investors"] td:nth-child(n+2),
+    table[data-table="bonds"] td:nth-child(1),
+    table[data-table="bonds"] td:nth-child(3),
+    table[data-table="bonds"] td:nth-child(4),
+    table[data-table="exits"] td:nth-child(n+3){font-variant-numeric:tabular-nums}
+    table[data-table="investors"] td:nth-child(3) .share-bar{margin-left:auto}
+    table[data-table="exits"] td:nth-child(1),
+    table[data-table="exits"] td:nth-child(2){text-align:left}
+
+    .node-addr{font-family:var(--mono);font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .node-addr a{color:var(--text);transition:color .15s}
+    .node-addr a:hover{color:var(--accent)}
+    .deposited,.current-val,.bond-amount{font-family:var(--mono);font-size:12.5px;color:var(--text);font-variant-numeric:tabular-nums;font-weight:500}
+    .deposited{color:var(--text-2);font-weight:400}
+    .bond-zero{font-family:var(--mono);font-size:12.5px;color:var(--text-3)}
+    .row-num{color:var(--text-3);font-size:11px;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+    .badge{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:1.4px;padding:4px 10px;border-radius:2px;border:1px solid var(--line-2);color:var(--text-2);white-space:nowrap}
+    .badge::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--text-3)}
+    .badge.active{color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)}
+    .badge.active::before{background:var(--accent);box-shadow:0 0 5px rgba(201,160,99,.5)}
+    .badge.standby{color:var(--text-2)}
+    .badge.standby::before{background:var(--text-2)}
+    .share-pct{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--text);display:block}
+    .share-bar{height:2px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:7px;width:80px;display:block}
+    .share-bar .fill{height:100%;background:var(--accent);transition:width .5s ease}
+    .growth-pos{color:var(--pos);font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+    .growth-neg{color:var(--neg);font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+    .cell-sub{font-size:10.5px;color:var(--text-3);margin-top:5px;line-height:1.45;font-weight:400;letter-spacing:.1px}
+    .cell-sub a{color:var(--text-3);border-bottom:1px dotted var(--line-2);transition:color .15s,border-color .15s}
+    .cell-sub a:hover{color:var(--accent);border-color:var(--accent-line)}
+
+    /* skeleton */
+    .loading{display:inline-block;color:var(--text-mute);font-size:13px;font-style:italic;font-family:var(--serif);font-weight:400}
+    .vital-value .loading,.panel-summary .val .loading{font-style:italic}
+
+    /* mobile cards (replaces table) */
+    @media(max-width:760px){
+      .table-container{max-height:none;overflow:visible}
+      table{min-width:0}
+      thead{display:none}
+      tbody{display:flex;flex-direction:column;gap:0}
+      tbody tr{display:grid;grid-template-columns:1fr auto;gap:6px 18px;padding:18px 0;border-bottom:1px solid var(--line);align-items:baseline}
+      tbody tr.table-message{display:block;border:0}
+      tbody tr td{padding:0;border:0;background:transparent;display:flex;flex-direction:column;gap:3px;font-size:12.5px;min-width:0;line-height:1.4}
+      tbody tr td::before{content:attr(data-label);font-size:9px;font-weight:500;letter-spacing:1.6px;text-transform:uppercase;color:var(--text-3)}
+      tbody tr td.primary-cell{grid-column:1 / -1;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+      tbody tr td.row-num{display:none}
+      tbody tr td[data-label*="Deposited"],
+      tbody tr td[data-label*="Pool share"],
+      tbody tr td[data-label*="Gross"],
+      tbody tr td[data-label*="Investor"],
+      tbody tr td[data-label*="Bond"],
+      tbody tr td[data-label*="Net"],
+      tbody tr td[data-label*="Fee"]{align-items:flex-end}
+      tbody tr td[data-label*="Deposited"]::before,
+      tbody tr td[data-label*="Pool share"]::before,
+      tbody tr td[data-label*="Gross"]::before,
+      tbody tr td[data-label*="Investor"]::before,
+      tbody tr td[data-label*="Bond"]::before,
+      tbody tr td[data-label*="Net"]::before,
+      tbody tr td[data-label*="Fee"]::before{align-self:flex-end}
+      .share-bar{width:60px}
+    }
+
+    /* ─── How we calculate (collapsible) ─── */
+    .howcalc{margin:24px auto 0;max-width:780px;padding:0;border:0}
+    .howcalc summary{display:inline-flex;align-items:center;gap:10px;font-family:var(--serif);font-style:italic;font-weight:400;font-size:13px;color:var(--text-3);cursor:pointer;list-style:none;padding:8px 0;letter-spacing:.2px;transition:color .15s}
+    .howcalc summary::-webkit-details-marker{display:none}
+    .howcalc summary::before{content:'+';color:var(--accent);font-style:normal;font-family:var(--sans);font-weight:400;font-size:14px;width:14px;display:inline-flex;justify-content:center}
+    .howcalc[open] summary::before{content:'−'}
+    .howcalc summary:hover{color:var(--text-2)}
+    .howcalc-body{padding:18px 0 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;border-top:1px solid var(--line);margin-top:6px}
+    @media(max-width:880px){.howcalc-body{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+    @media(max-width:520px){.howcalc-body{grid-template-columns:1fr}}
+    .driver{padding:0;text-align:left}
+    .driver-label{font-size:9.5px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--text-3);margin-bottom:8px}
+    .driver-value{font-family:var(--serif);font-weight:400;font-size:18px;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+    .driver-value.accent{color:var(--accent)}
+    .driver-note{margin-top:5px;font-size:10.5px;color:var(--text-3);line-height:1.5}
+
+    /* ─── Footer ─── */
+    .footer{margin-top:64px;padding:28px 0 36px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:10.5px;color:var(--text-3);letter-spacing:.4px}
+    .footer-left{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .footer-right{display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums}
+    .footer-mark{font-family:var(--serif);font-style:italic;font-size:11px;color:var(--text-3)}
+    .last-update{font-size:10.5px;color:var(--text-3);letter-spacing:.2px}
+
+    /* visually hidden — keeps IDs the JS reads */
+    .sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+    /* tooltip on .help (re-uses v2 hooks for touch + hover) */
+    .help{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--line-2);background:transparent;color:var(--text-3);font-size:9px;font-weight:500;cursor:help;flex:none;position:relative;font-family:var(--sans)}
+    .help::before{content:'?'}
+    .help:hover,.help:focus-visible,.help.open{color:var(--text-2);border-color:var(--line-strong)}
+    .help[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;transform:translateX(-50%) translateY(4px);top:calc(100% + 8px);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:6px;padding:10px 12px;font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;line-height:1.55;color:var(--text-2);width:280px;max-width:80vw;z-index:20;font-family:var(--sans);font-style:normal;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;white-space:normal;text-align:left}
+    .help[data-tip]:hover::after,.help[data-tip]:focus-visible::after,.help[data-tip].open::after{opacity:1;transform:translateX(-50%) translateY(0)}
+  </style>
+</head>
+<body>
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="container">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark"></span>
+          <span class="brand-name">Runebond</span>
+          <span class="brand-tag">LP Dashboard</span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <div class="topbar-meta">
+          <span class="live-dot">Live</span>
+          <span class="stale-flag" id="stale-chip" hidden>Stale</span>
+          <span class="panel-status" id="usd-status" data-tone="loading" style="border:0;background:transparent;padding:0;letter-spacing:1.2px">Syncing</span>
+          <a class="addr-mono" href="https://thorchain.net/address/thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l" target="_blank" rel="noopener" title="thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l">thor1dk9…l8x2l</a>
+          <button class="icon-btn" id="refresh-button" onclick="fetchAll()" type="button" aria-label="Refresh data" title="Refresh data">↻</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Hero -->
+    <section class="hero">
+      <div class="eyebrow">
+        <span class="sep"></span>
+        <span>LIVE LP YIELD VIEW · <span id="hero-date">—</span></span>
+        <span class="sep"></span>
+      </div>
+
+      <div class="display-lead">Investors earn</div>
+      <div class="display-num" id="investors-apy"><span class="loading">Loading…</span></div>
+      <div class="display-trail">per year, after the <span class="accent-text">50/50 split</span> on positive yield.</div>
+      <span class="est-badge" title="Derived from 30-day bonding earnings and inferred 5% exit fees, not forward guidance.">30 day · estimate</span>
+
+      <div class="hero-spark">
+        <div class="spark-label">30-day bonding APY</div>
+        <div class="spark-stage">
+          <div class="spark-canvas" id="hero-sparkline">
+            <svg viewBox="0 0 220 64" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <g class="spark-grid"></g>
+              <g class="spark-area"></g>
+              <g class="spark-line"></g>
+              <line class="spark-cursor" x1="0" y1="0" x2="0" y2="64"></line>
+              <circle class="spark-dot" cx="0" cy="0" r="3.5"></circle>
+            </svg>
+            <div class="spark-tooltip">
+              <div class="tt-date"></div>
+              <div class="tt-val"></div>
+            </div>
+          </div>
+          <div class="spark-yaxis"><span></span><span></span><span></span></div>
+          <div class="spark-xaxis"><span></span><span></span></div>
+        </div>
+      </div>
+
+      <div class="formula">
+        <span class="seg"><span class="lbl">Bonding</span><span class="val" id="split-bonding">—</span></span>
+        <span class="op">+</span>
+        <span class="seg"><span class="lbl">Fees 30d</span><span class="val" id="split-fees">—</span></span>
+        <span class="op">=</span>
+        <span class="seg"><span class="lbl">Gross LP APY</span><span class="val" id="lp-effective-apy">—</span></span>
+        <span class="op">→</span>
+        <span class="seg"><span class="lbl">Investors</span><span class="val accent" id="split-investor">—</span></span>
+      </div>
+
+      <details class="howcalc">
+        <summary>How we build the APY · Yield drivers</summary>
+        <div class="howcalc-body">
+          <div class="driver">
+            <div class="driver-label">Network base APY</div>
+            <div class="driver-value" id="network-apy">—</div>
+            <div class="driver-note" id="network-apy-note">Midgard reported network APY</div>
+          </div>
+          <div class="driver">
+            <div class="driver-label">Bonding yield</div>
+            <div class="driver-value accent" id="bonding-yield-pct">—</div>
+            <div class="driver-note" id="bonding-yield-rune">&nbsp;</div>
+          </div>
+          <div class="driver">
+            <div class="driver-label">30d fee contribution</div>
+            <div class="driver-value accent" id="fee-yield-pct">—</div>
+            <div class="driver-note" id="fee-yield-rune">&nbsp;</div>
+          </div>
+          <div class="driver">
+            <div class="driver-label">30d exit volume</div>
+            <div class="driver-value" id="redemption-volume">—</div>
+            <div class="driver-note" id="redemption-count">&nbsp;</div>
+          </div>
+        </div>
+      </details>
+
+      <span class="sr" id="apy-note">—</span>
+      <span class="sr" id="split-bonding-note">—</span>
+      <span class="sr" id="split-fees-note">—</span>
+      <span class="sr" id="split-gross">—</span>
+      <span class="sr" id="split-gross-note">—</span>
+      <span class="sr" id="split-investor-note">—</span>
+      <span class="sr" id="hero-bonding-yield">—</span>
+      <span class="sr" id="hero-bonding-note">—</span>
+      <span class="sr" id="hero-fee-yield">—</span>
+      <span class="sr" id="hero-fee-note">—</span>
+      <span class="sr" id="runebond-apy">—</span>
+      <span class="sr" id="proj-capital">—</span>
+    </section>
+
+    <!-- Vitals -->
+    <section class="vitals" aria-label="LP vitals">
+      <div class="vital">
+        <div class="vital-label">Capital tracked</div>
+        <div class="vital-value accent" id="total-capital"><span class="loading">—</span></div>
+        <div class="vital-sub" id="total-capital-usd">&nbsp;</div>
+      </div>
+      <div class="vital">
+        <div class="vital-label">Bonded · bRUNE</div>
+        <div class="vital-value" id="total-bonded"><span class="loading">—</span></div>
+        <div class="vital-sub" id="bonded-pct">&nbsp;</div>
+      </div>
+      <div class="vital">
+        <div class="vital-label">Liquid · RUNE</div>
+        <div class="vital-value" id="rune-balance"><span class="loading">—</span></div>
+        <div class="vital-sub" id="liquid-pct">&nbsp;</div>
+      </div>
+      <div class="vital">
+        <div class="vital-label">Active nodes</div>
+        <div class="vital-value" id="active-nodes"><span class="loading">—</span></div>
+        <div class="vital-sub" id="node-breakdown">&nbsp;</div>
+      </div>
+    </section>
+
+    <!-- Section nav -->
+    <nav class="section-nav" role="tablist" aria-label="Dashboard sections">
+      <button class="section-btn tab-btn active" role="tab" aria-selected="true" data-tab="investors" type="button">
+        Investors <span class="count" id="tab-count-investors">—</span>
+      </button>
+      <button class="section-btn tab-btn" role="tab" aria-selected="false" data-tab="bonds" type="button">
+        Bonded positions <span class="count" id="tab-count-bonds">—</span>
+      </button>
+      <button class="section-btn tab-btn" role="tab" aria-selected="false" data-tab="exits" type="button">
+        Recent exits <span class="count" id="tab-count-exits">—</span>
+      </button>
+    </nav>
+
+    <!-- INVESTORS panel -->
+    <section class="panel" id="panel-investors" role="tabpanel">
+      <header class="panel-head">
+        <div>
+          <h2 class="panel-title">Investor pool</h2>
+          <p class="panel-sub">What each wallet holds, the share of the pool, and what their position is worth after the 50/50 split on positive yield.</p>
+        </div>
+        <div class="panel-meta">
+          <span class="panel-status" id="providers-sync-status" data-tone="loading">Syncing</span>
+          <span class="panel-count" id="providers-count">—</span>
+          <input class="filter-input" id="filter-investors" type="search" placeholder="Filter wallet…" autocomplete="off" />
+        </div>
+      </header>
+
+      <div class="panel-summary">
+        <div>
+          <span class="key">Deposited capital</span>
+          <span class="val" id="provider-summary-deposited">—</span>
+          <span class="note" id="provider-summary-deposited-note">Tracked principal across the pool.</span>
+        </div>
+        <div>
+          <span class="key">Investor yield</span>
+          <span class="val pos" id="provider-summary-investor-yield">—</span>
+          <span class="note" id="provider-summary-investor-yield-note">Investor share after the split.</span>
+        </div>
+        <div>
+          <span class="key">Pool value</span>
+          <span class="val" id="provider-summary-value">—</span>
+          <span class="note" id="provider-summary-value-note">Deposited capital plus investor yield.</span>
+        </div>
+        <span class="sr" id="provider-summary-gross">—</span>
+        <span class="sr" id="provider-summary-gross-note">—</span>
+      </div>
+
+      <div class="table-container">
+        <table data-table="investors">
+          <thead>
+            <tr>
+              <th><button class="th-sort" id="providers-sort-addr" onclick="setProviderSort('addr')" type="button">Address <span class="sort-indicator">−</span></button></th>
+              <th><button class="th-sort" id="providers-sort-totalE8" onclick="setProviderSort('totalE8')" type="button">Deposited <span class="sort-indicator">↓</span></button></th>
+              <th><button class="th-sort" id="providers-sort-share" onclick="setProviderSort('share')" type="button">Share <span class="sort-indicator">−</span></button></th>
+              <th><button class="th-sort" id="providers-sort-grossEarningsE8" onclick="setProviderSort('grossEarningsE8')" type="button">Gross yield <span class="sort-indicator">−</span></button></th>
+              <th><button class="th-sort" id="providers-sort-investorEarningsE8" onclick="setProviderSort('investorEarningsE8')" type="button">Investor yield <span class="sort-indicator">−</span></button></th>
+              <th><button class="th-sort" id="providers-sort-currentValueE8" onclick="setProviderSort('currentValueE8')" type="button">Investor value <span class="sort-indicator">−</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="providers-tbody">
+            <tr class="table-message"><td colspan="6">Loading provider data…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BONDS panel -->
+    <section class="panel" id="panel-bonds" role="tabpanel" hidden>
+      <header class="panel-head">
+        <div>
+          <h2 class="panel-title">Bonded positions</h2>
+          <p class="panel-sub">Where the LP bond is currently parked. Active nodes earn the bonding APY; standby holds capacity.</p>
+        </div>
+        <div class="panel-meta">
+          <span class="panel-count" id="node-count">—</span>
+          <input class="filter-input" id="filter-bonds" type="search" placeholder="Filter node…" autocomplete="off" />
+        </div>
+      </header>
+
+      <div class="panel-summary">
+        <div>
+          <span class="key">Bonded across nodes</span>
+          <span class="val" id="node-summary-bonded">—</span>
+          <span class="note" id="node-summary-bonded-note">Capital parked in node bonds.</span>
+        </div>
+        <div>
+          <span class="key">Active vs standby</span>
+          <span class="val" id="node-summary-activity">—</span>
+          <span class="note" id="node-summary-activity-note">Distribution across node states.</span>
+        </div>
+        <div>
+          <span class="key">Largest share</span>
+          <span class="val" id="node-summary-largest">—</span>
+          <span class="note" id="node-summary-largest-note">Largest single allocation.</span>
+        </div>
+        <div>
+          <span class="key">Nodes with bond</span>
+          <span class="val" id="node-summary-with-bond">—</span>
+          <span class="note" id="node-summary-with-bond-note">Tracked nodes holding bond.</span>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table data-table="bonds">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th><button class="th-sort" id="nodes-sort-address" onclick="setNodeSort('address')" type="button">Node address <span class="sort-indicator">−</span></button></th>
+              <th><button class="th-sort" id="nodes-sort-bond" onclick="setNodeSort('bond')" type="button">Bond <span class="sort-indicator">↓</span></button></th>
+              <th><button class="th-sort" id="nodes-sort-status" onclick="setNodeSort('status')" type="button">Status <span class="sort-indicator">−</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="nodes-tbody">
+            <tr class="table-message"><td colspan="4">Loading node data…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- EXITS panel -->
+    <section class="panel" id="panel-exits" role="tabpanel" hidden>
+      <header class="panel-head">
+        <div>
+          <h2 class="panel-title">Recent exits</h2>
+          <p class="panel-sub">30-day bRUNE → RUNE redemptions served by the LP. Net out leaves the pool; the inferred 5% spread stays as fee income.</p>
+        </div>
+        <div class="panel-meta">
+          <span class="panel-count" id="swap-count">—</span>
+          <input class="filter-input" id="filter-exits" type="search" placeholder="Filter recipient…" autocomplete="off" />
+        </div>
+      </header>
+
+      <div class="panel-summary">
+        <div>
+          <span class="key">Gross exits 30d</span>
+          <span class="val" id="swap-summary-gross">—</span>
+          <span class="note" id="swap-summary-gross-note">Estimated from net payouts.</span>
+        </div>
+        <div>
+          <span class="key">Net paid out</span>
+          <span class="val" id="swap-summary-net">—</span>
+          <span class="note" id="swap-summary-net-note">RUNE that left the LP.</span>
+        </div>
+        <div>
+          <span class="key">Fee retained</span>
+          <span class="val pos" id="swap-summary-fee">—</span>
+          <span class="note" id="swap-summary-fee-note">Inferred 5% spread.</span>
+        </div>
+        <div>
+          <span class="key">Distinct wallets</span>
+          <span class="val" id="swap-summary-wallets">—</span>
+          <span class="note" id="swap-summary-wallets-note">Recipients in 30d.</span>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table data-table="exits">
+          <thead>
+            <tr>
+              <th><button class="th-sort" id="swaps-sort-dateMs" onclick="setSwapSort('dateMs')" type="button">Time <span class="sort-indicator">↓</span></button></th>
+              <th><button class="th-sort" id="swaps-sort-recipient" onclick="setSwapSort('recipient')" type="button">Wallet <span class="sort-indicator">−</span></button></th>
+              <th><button class="th-sort" id="swaps-sort-netPayoutE8" onclick="setSwapSort('netPayoutE8')" type="button">Net out <span class="sort-indicator">−</span></button></th>
+              <th><button class="th-sort" id="swaps-sort-grossExitE8" onclick="setSwapSort('grossExitE8')" type="button">Gross exit <span class="sort-indicator">−</span></button></th>
+              <th><button class="th-sort" id="swaps-sort-feeRetainedE8" onclick="setSwapSort('feeRetainedE8')" type="button">Fee <span class="sort-indicator">−</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="swaps-tbody">
+            <tr class="table-message"><td colspan="5">Loading recent swap activity…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="footer-left">
+        <span class="footer-mark">Runebond</span>
+        <span>·</span>
+        <span class="panel-status" id="yield-status" data-tone="loading" style="border:0;background:transparent;padding:0">Syncing yield</span>
+        <span>·</span>
+        <span class="panel-status" id="source-health-status" data-tone="loading" style="border:0;background:transparent;padding:0">Verifying sources</span>
+      </div>
+      <div class="footer-right">
+        <span class="last-update" id="last-update">—</span>
+      </div>
+      <span class="sr" id="usd-status-detail">—</span>
+      <span class="sr" id="yield-status-detail">—</span>
+      <span class="sr" id="source-health-detail">—</span>
+    </div>
+
+  </main>
+
+  <!-- Tab switcher + filter wiring -->
+  <script>
+    (function(){
+      // Hero eyebrow date
+      const heroDate = document.getElementById('hero-date');
+      if (heroDate) {
+        const d = new Date();
+        heroDate.textContent = d.toLocaleDateString('en-GB', {
+          day: 'numeric', month: 'short', year: 'numeric'
+        }).toUpperCase();
+      }
+      // Sync section-btn active class with aria-selected for v3 styling
+      const syncActive = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('aria-selected') === 'true');
+        });
+      };
+      syncActive();
+
+      const tabs = document.querySelectorAll('.tab-btn');
+      const panels = {
+        investors: document.getElementById('panel-investors'),
+        bonds: document.getElementById('panel-bonds'),
+        exits: document.getElementById('panel-exits')
+      };
+      function activateTab(t){
+        if (!t) return;
+        const target = t.dataset.tab;
+        tabs.forEach(b => {
+          const sel = b === t;
+          b.setAttribute('aria-selected', sel ? 'true' : 'false');
+          b.classList.toggle('active', sel);
+          b.tabIndex = sel ? 0 : -1;
+        });
+        Object.entries(panels).forEach(([k, el]) => { if (el) el.hidden = (k !== target); });
+      }
+      tabs.forEach(t => {
+        t.addEventListener('click', () => activateTab(t));
+        t.addEventListener('keydown', e => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+          e.preventDefault();
+          const list = Array.from(tabs);
+          const i = list.indexOf(t);
+          let next = i;
+          if (e.key === 'ArrowLeft') next = (i - 1 + list.length) % list.length;
+          else if (e.key === 'ArrowRight') next = (i + 1) % list.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = list.length - 1;
+          activateTab(list[next]);
+          list[next].focus();
+        });
+      });
+
+      // Touch-friendly tooltips: tap to toggle .open, tap outside to close
+      document.querySelectorAll('.help[data-tip]').forEach(h => {
+        h.addEventListener('click', e => {
+          e.stopPropagation();
+          const wasOpen = h.classList.contains('open');
+          document.querySelectorAll('.help.open').forEach(o => o.classList.remove('open'));
+          if (!wasOpen) h.classList.add('open');
+        });
+      });
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.help.open').forEach(o => o.classList.remove('open'));
+      });
+
+      // Live count update — observed via badge text from JS-driven count pills
+      function syncCount(srcId, destId, regex){
+        const src = document.getElementById(srcId);
+        const dest = document.getElementById(destId);
+        if (!src || !dest) return;
+        const observer = new MutationObserver(() => {
+          const text = src.textContent || '';
+          const m = text.match(regex);
+          dest.textContent = m ? m[1] : (text.includes('Loading') ? '—' : '0');
+        });
+        observer.observe(src, { childList: true, characterData: true, subtree: true });
+      }
+      syncCount('providers-count', 'tab-count-investors', /^(\d+)/);
+      syncCount('node-count', 'tab-count-bonds', /^(\d+)/);
+      syncCount('swap-count', 'tab-count-exits', /^(\d+)/);
+
+      // Filter wiring — generic substring filter that runs after JS renders rows
+      function wireFilter(inputId, tbodyId, colspan){
+        const input = document.getElementById(inputId);
+        const tbody = document.getElementById(tbodyId);
+        if (!input || !tbody) return;
+        let suppress = false;
+        function apply(){
+          const q = input.value.trim().toLowerCase();
+          const realRows = Array.from(tbody.querySelectorAll('tr'))
+            .filter(r => !r.classList.contains('table-message') && !r.classList.contains('filter-empty'));
+          let visible = 0;
+          realRows.forEach(row => {
+            const t = row.textContent.toLowerCase();
+            const show = !q || t.includes(q);
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+          });
+          // Manage empty-state row
+          const existingEmpty = tbody.querySelector('tr.filter-empty');
+          if (q && visible === 0 && realRows.length > 0) {
+            if (!existingEmpty) {
+              suppress = true;
+              const tr = document.createElement('tr');
+              tr.className = 'filter-empty table-message';
+              const safe = q.replace(/[<>"&']/g, c => ({'<':'&lt;','>':'&gt;','"':'&quot;','&':'&amp;',"'":'&#39;'}[c]));
+              tr.innerHTML = `<td colspan="${colspan}">No matches for "<strong>${safe}</strong>" — <a href="#" data-clear="${inputId}" style="color:var(--accent);border-bottom:1px dotted var(--accent-line)">clear filter</a></td>`;
+              tbody.appendChild(tr);
+              suppress = false;
+            }
+          } else if (existingEmpty) {
+            suppress = true;
+            existingEmpty.remove();
+            suppress = false;
+          }
+        }
+        input.addEventListener('input', apply);
+        new MutationObserver(() => { if (!suppress) apply(); }).observe(tbody, { childList: true });
+      }
+      wireFilter('filter-investors', 'providers-tbody', 6);
+      wireFilter('filter-bonds', 'nodes-tbody', 4);
+      wireFilter('filter-exits', 'swaps-tbody', 5);
+      // Clear-filter link inside empty-state rows
+      document.addEventListener('click', e => {
+        const a = e.target.closest('a[data-clear]');
+        if (!a) return;
+        e.preventDefault();
+        const i = document.getElementById(a.dataset.clear);
+        if (i) { i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); }
+      });
+    })();
+  </script>
+
+  <script>
+    const LP_ADDRESS = 'thor1dk9y6ys5eqrcnut9z3ygjsa4al6flvcgxl8x2l';
+    const LP_FEE = 0.05;
+    const INVESTOR_SHARE = 0.5;
+    const RUNE_PRICE_CACHE_KEY = 'runebond_rune_price_cache';
+    const INITIAL_REQUEST_TIMEOUT_MS = 15000;
+    const FOLLOWUP_REQUEST_TIMEOUT_MS = 6000;
+    const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+    const STALE_THRESHOLD_MS = 10 * 60 * 1000;
+
+    const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    const MIDGARD_BASES = isLocal
+      ? ['/api/midgard']
+      : ['https://midgard.thorchain.network/v2', 'https://gateway.liquify.com/chain/thorchain_midgard/v2'];
+    const THORNODE_BASES = isLocal
+      ? ['/api/thornode']
+      : ['https://thornode.thorchain.network', 'https://gateway.liquify.com/chain/thorchain_api'];
+    const COINGECKO_BASES = isLocal
+      ? ['/api/coingecko']
+      : ['https://api.coingecko.com/api/v3'];
+
+    let runePrice = null;
+    let runePriceSource = 'loading';
+    let runePriceTimestamp = 0;
+    let usdUsedFallback = false;
+    let refreshPromise = null;
+    let hasCompletedInitialHydration = false;
+    let lastSuccessfulFetch = 0;
+    let dailyBondingHistory = [];
+
+    const endpointState = {
+      midgard: { bases: MIDGARD_BASES, preferred: MIDGARD_BASES[0] },
+      thornode: { bases: THORNODE_BASES, preferred: THORNODE_BASES[0] },
+      coingecko: { bases: COINGECKO_BASES, preferred: COINGECKO_BASES[0] }
+    };
+    const providerSort = { key: 'totalE8', direction: 'desc' };
+    const nodeSort = { key: 'bond', direction: 'desc' };
+    const swapSort = { key: 'dateMs', direction: 'desc' };
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function setLoadingMetric(id, message = 'Loading…') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = `<span class="loading">${message}</span>`;
+    }
+
+    function setStatusPill(id, tone, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.dataset.tone = tone;
+      el.textContent = text;
+    }
+
+    function formatStatusTime(ts) {
+      if (!ts) return 'recently';
+      return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function readRunePriceCache() {
+      try {
+        const raw = localStorage.getItem(RUNE_PRICE_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.price !== 'number' || !parsed.ts) return null;
+        return parsed;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function writeRunePriceCache(price) {
+      try {
+        localStorage.setItem(RUNE_PRICE_CACHE_KEY, JSON.stringify({
+          price,
+          ts: Date.now()
+        }));
+      } catch (error) {
+        console.warn('Unable to write RUNE price cache:', error.message);
+      }
+    }
+
+    function primeRunePriceFromCache() {
+      const cached = readRunePriceCache();
+      if (!cached) return false;
+      runePrice = cached.price;
+      runePriceSource = 'cached';
+      runePriceTimestamp = cached.ts;
+      return true;
+    }
+
+    function updateUsdStatus() {
+      if (runePriceSource === 'live' && runePrice) {
+        setStatusPill('usd-status', 'live', 'Live');
+        setText('usd-status-detail', `RUNE/USD helper refreshed live at ${formatStatusTime(runePriceTimestamp)}.`);
+        return;
+      }
+      if (runePriceSource === 'cached' && runePrice) {
+        setStatusPill('usd-status', 'cached', 'Cached');
+        setText('usd-status-detail', `Using cached RUNE/USD from ${formatStatusTime(runePriceTimestamp)} until a live refresh succeeds.`);
+        return;
+      }
+      if (runePriceSource === 'warning') {
+        setStatusPill('usd-status', 'warning', 'Delayed');
+        setText('usd-status-detail', 'USD helper unavailable; APY calculations remain live and unaffected.');
+        return;
+      }
+      setStatusPill('usd-status', 'loading', 'Syncing');
+      setText('usd-status-detail', 'Fetching the RUNE/USD helper for capital cards.');
+    }
+
+    function updateYieldStatus() {
+      if (redemptionStatus === 'ready') {
+        setStatusPill('yield-status', 'live', 'Live');
+        setText('yield-status-detail', 'Bonding and 30d fee inputs are both confirmed.');
+        return;
+      }
+      if (redemptionStatus === 'error') {
+        setStatusPill('yield-status', 'warning', 'Fallback');
+        setText('yield-status-detail', 'Fee history is unavailable, so the page is showing the bonding-only fallback.');
+        return;
+      }
+      if (bondingAPY > 0 || lpBondedE8 > 0 || lpBalanceE8 > 0) {
+        setStatusPill('yield-status', 'loading', 'Syncing');
+        setText('yield-status-detail', 'Core LP data is loaded; waiting for the 30d exit feed to finish.');
+        return;
+      }
+      setStatusPill('yield-status', 'loading', 'Syncing');
+      setText('yield-status-detail', 'Waiting for bond and fee inputs.');
+    }
+
+    function updateSourceHealthStatus(warningCount = 0, isSyncing = false) {
+      if (isSyncing) {
+        setStatusPill('source-health-status', 'loading', 'Syncing');
+        setText('source-health-detail', 'Verifying Midgard, Thornode, and helper sources.');
+        return;
+      }
+      if (warningCount > 0) {
+        setStatusPill('source-health-status', 'warning', `${warningCount} warning${warningCount > 1 ? 's' : ''}`);
+        setText('source-health-detail', 'At least one source needed a fallback or did not respond on the last refresh.');
+        return;
+      }
+      setStatusPill('source-health-status', 'live', 'Clean');
+      setText('source-health-detail', 'All primary data sources responded on the last refresh.');
+    }
+
+    function setProviderSyncStatus(tone, text) {
+      setStatusPill('providers-sync-status', tone, text);
+    }
+
+    function investorTake(value) {
+      return value > 0 ? value * INVESTOR_SHARE : value;
+    }
+
+    function runebondTake(value) {
+      return value > 0 ? value * (1 - INVESTOR_SHARE) : 0;
+    }
+
+    function formatPercent(value, digits = 2) {
+      return Number(value).toFixed(digits) + '%';
+    }
+
+    function formatRune(amountE8) {
+      const val = Number(amountE8) / 1e8;
+      if (val >= 1000) return val.toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ᚱ';
+      if (val >= 1) return val.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ᚱ';
+      return val.toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' ᚱ';
+    }
+
+    function formatRuneShort(amountE8) {
+      const val = Number(amountE8) / 1e8;
+      if (!Number.isFinite(val)) return '—';
+      const abs = Math.abs(val);
+      if (abs >= 1e6) return (val / 1e6).toFixed(2) + 'M ᚱ';
+      if (abs >= 1e3) return (val / 1e3).toFixed(1) + 'K ᚱ';
+      if (abs >= 1) return val.toFixed(2) + ' ᚱ';
+      return val.toFixed(4) + ' ᚱ';
+    }
+
+    function setKPIRune(id, amountE8) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = formatRuneShort(amountE8);
+      el.setAttribute('title', formatRune(amountE8));
+    }
+
+    function formatUSD(amountE8) {
+      if (!runePrice) return '';
+      const val = (Number(amountE8) / 1e8) * runePrice;
+      return '≈ $' + val.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+
+    function formatSignedRune(amountE8, digits = 1) {
+      const val = Number(amountE8) / 1e8;
+      if (!Number.isFinite(val)) return '—';
+      if (val === 0) return '0 ᚱ';
+      const sign = val > 0 ? '+' : '';
+      return `${sign}${val.toLocaleString('en-US', { maximumFractionDigits: Math.abs(val) >= 1000 ? 0 : digits })} ᚱ`;
+    }
+
+    function formatDateTime(dateMs) {
+      if (!dateMs) return '—';
+      return new Date(dateMs).toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+
+    function truncAddr(addr) {
+      return addr.slice(0, 10) + '…' + addr.slice(-6);
+    }
+
+    function isStringSort(key) {
+      return key === 'addr' || key === 'address' || key === 'status' || key === 'recipient';
+    }
+
+    function defaultSortDirection(key) {
+      return isStringSort(key) ? 'asc' : 'desc';
+    }
+
+    function compareSorted(a, b, key, direction) {
+      let aVal = a[key];
+      let bVal = b[key];
+
+      if (key === 'status') {
+        aVal = aVal === 'Active' ? 0 : 1;
+        bVal = bVal === 'Active' ? 0 : 1;
+      }
+
+      if (typeof aVal === 'string' && typeof bVal === 'string') {
+        return direction === 'asc'
+          ? aVal.localeCompare(bVal)
+          : bVal.localeCompare(aVal);
+      }
+
+      return direction === 'asc' ? aVal - bVal : bVal - aVal;
+    }
+
+    function updateSortButtons(prefix, sort, keys) {
+      keys.forEach(key => {
+        const btn = document.getElementById(`${prefix}-sort-${key}`);
+        if (!btn) return;
+        const active = sort.key === key;
+        btn.classList.toggle('active', active);
+        const indicator = btn.querySelector('.sort-indicator');
+        if (indicator) indicator.textContent = active ? (sort.direction === 'desc' ? 'v' : '^') : '-';
+      });
+    }
+
+    function renderSwaps(swaps, options = {}) {
+      const { error = null } = options;
+      swapRows = swaps;
+      updateSortButtons('swaps', swapSort, ['dateMs', 'recipient', 'netPayoutE8', 'grossExitE8', 'feeRetainedE8']);
+
+      const tbody = document.getElementById('swaps-tbody');
+      const uniqueWallets = new Set(swaps.map((swap) => swap.recipient)).size;
+      const grossExitTotalE8 = swaps.reduce((sum, swap) => sum + swap.grossExitE8, 0);
+      const netPayoutTotalE8 = swaps.reduce((sum, swap) => sum + swap.netPayoutE8, 0);
+      const feeRetainedTotalE8 = swaps.reduce((sum, swap) => sum + swap.feeRetainedE8, 0);
+
+      if (error) {
+        setText('swap-count', 'Source warning');
+        setText('swap-summary-gross', '—');
+        setText('swap-summary-gross-note', 'Recent exits could not be loaded from Midgard.');
+        setText('swap-summary-net', '—');
+        setText('swap-summary-net-note', 'Net payout feed unavailable right now.');
+        setText('swap-summary-fee', '—');
+        setText('swap-summary-fee-note', 'Fee inference resumes when the exit feed returns.');
+        setText('swap-summary-wallets', '—');
+        setText('swap-summary-wallets-note', 'Wallet count unavailable on this refresh.');
+        tbody.innerHTML = `<tr class="table-message"><td colspan="5" style="color:var(--red);padding:32px">
+          Failed to load recent swaps: ${error}
+        </td></tr>`;
+        return;
+      }
+
+      setText('swap-count', `${swaps.length} exits · ${uniqueWallets} wallet${uniqueWallets === 1 ? '' : 's'}`);
+      setText('swap-summary-gross', grossExitTotalE8 > 0 ? formatRune(grossExitTotalE8) : '0 ᚱ');
+      setText('swap-summary-gross-note', `${swaps.length} inferred gross exit${swaps.length === 1 ? '' : 's'} over the last 30 days.`);
+      setText('swap-summary-net', netPayoutTotalE8 > 0 ? formatRune(netPayoutTotalE8) : '0 ᚱ');
+      setText('swap-summary-net-note', 'RUNE that actually left the LP and reached user wallets.');
+      setText('swap-summary-fee', feeRetainedTotalE8 > 0 ? formatRune(feeRetainedTotalE8) : '0 ᚱ');
+      setText('swap-summary-fee-note', 'The retained 5% inferred from those same LP payouts.');
+      setText('swap-summary-wallets', `${uniqueWallets}`);
+      setText('swap-summary-wallets-note', 'Distinct recipient wallets seen in the last 30 days.');
+
+      if (!swaps.length) {
+        tbody.innerHTML = '<tr class="table-message"><td colspan="5" style="padding:32px">No recent exits found in the last 30 days.</td></tr>';
+        return;
+      }
+
+      const sortedSwaps = [...swaps].sort((a, b) => compareSorted(a, b, swapSort.key, swapSort.direction));
+
+      tbody.innerHTML = sortedSwaps.map((swap) => `<tr>
+          <td data-label="Time">
+            <div>${formatDateTime(swap.dateMs)}</div>
+            <div class="cell-sub">Observed LP payout</div>
+          </td>
+          <td class="sticky-col primary-cell" data-label="Recipient">
+            <div class="node-addr"><a href="https://thorchain.net/address/${swap.recipient}" target="_blank" rel="noopener">${truncAddr(swap.recipient)}</a></div>
+            <div class="cell-sub">${swap.txId
+              ? `<a href="https://runescan.io/tx/${swap.txId}" target="_blank" rel="noopener">Tx ${truncAddr(swap.txId)}</a>`
+              : 'Recipient wallet'}</div>
+          </td>
+          <td class="deposited" data-label="Net RUNE out">${formatRune(swap.netPayoutE8)}</td>
+          <td data-label="Gross exit">
+            <div>${formatRune(swap.grossExitE8)}</div>
+            <div class="cell-sub">Implied by the 95% user payout</div>
+          </td>
+          <td data-label="Fee retained">
+            <div class="growth-pos">+${(swap.feeRetainedE8 / 1e8).toFixed(2)} ᚱ</div>
+            <div class="cell-sub">LP retained ~5% on this exit</div>
+          </td>
+        </tr>`).join('');
+    }
+
+    function getOrderedBases(config) {
+      return [config.preferred, ...config.bases.filter(base => base !== config.preferred)];
+    }
+
+    function getRequestTimeoutMs() {
+      return hasCompletedInitialHydration
+        ? FOLLOWUP_REQUEST_TIMEOUT_MS
+        : INITIAL_REQUEST_TIMEOUT_MS;
+    }
+
+    async function fetchWithRetry(url, maxRetries = 3, timeoutMs = getRequestTimeoutMs()) {
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const r = await fetch(url, { cache: 'no-store', signal: controller.signal });
+          clearTimeout(timeout);
+          if (r.status === 429) {
+            await new Promise(res => setTimeout(res, 1500 * (attempt + 1)));
+            continue;
+          }
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r;
+        } catch(e) {
+          clearTimeout(timeout);
+          if (attempt < maxRetries - 1) {
+            await new Promise(res => setTimeout(res, 1500 * (attempt + 1)));
+            continue;
+          }
+          throw e;
+        }
+      }
+      throw new Error(`Rate limit exceeded after ${maxRetries} retries`);
+    }
+
+    async function fetchJSON(url, maxRetries = 5) {
+      const response = await fetchWithRetry(url, maxRetries);
+      return response.json();
+    }
+
+    async function fetchFromPreferredBase(config, path, maxRetries = 5) {
+      let lastError = null;
+
+      for (const base of getOrderedBases(config)) {
+        try {
+          const data = await fetchJSON(`${base}${path}`, maxRetries);
+          config.preferred = base;
+          return data;
+        } catch (error) {
+          lastError = error;
+          console.warn(`Endpoint fallback for ${base}${path}:`, error.message);
+        }
+      }
+
+      throw lastError || new Error(`Unable to load ${path}`);
+    }
+
+    async function fetchMidgard(path, maxRetries = 5) {
+      return fetchFromPreferredBase(endpointState.midgard, path, maxRetries);
+    }
+
+    async function fetchThornode(path, maxRetries = 5) {
+      return fetchFromPreferredBase(endpointState.thornode, path, maxRetries);
+    }
+
+    async function fetchCoinGecko(path, maxRetries = 2) {
+      return fetchFromPreferredBase(endpointState.coingecko, path, maxRetries);
+    }
+
+    async function fetchRunePrice() {
+      const cached = readRunePriceCache();
+      try {
+        const d = await fetchCoinGecko('/simple/price?ids=thorchain&vs_currencies=usd', 2);
+        const livePrice = Number(d.thorchain?.usd || 0);
+        if (livePrice <= 0) throw new Error('Missing live RUNE/USD price');
+        runePrice = livePrice;
+        runePriceSource = 'live';
+        runePriceTimestamp = Date.now();
+        usdUsedFallback = false;
+        writeRunePriceCache(livePrice);
+        updateUsdStatus();
+      } catch (error) {
+        if (cached) {
+          runePrice = cached.price;
+          runePriceSource = 'cached';
+          runePriceTimestamp = cached.ts;
+          usdUsedFallback = true;
+          updateUsdStatus();
+          return;
+        }
+        runePrice = null;
+        runePriceSource = 'warning';
+        runePriceTimestamp = 0;
+        usdUsedFallback = false;
+        updateUsdStatus();
+        throw error;
+      }
+    }
+
+    // Global state
+    let lpBondedE8 = 0;
+    let lpBalanceE8 = 0;
+    let bondingAPY = 0;
+    let feeIncome30dE8 = 0;
+    let redemptionVolume30dE8 = 0;
+    let payoutVolume30dE8 = 0;
+    let redemptionCount30d = 0;
+    let redemptionDays = 30;
+    let deposits30dE8 = 0;
+    let redemptionsLoaded = false;
+    let redemptionStatus = 'idle';
+    let bondedNodeCount = 0;
+    let activeNodeCount = 0;
+    let standbyNodeCount = 0;
+    let providerRows = [];
+    let providerDepositedTotalE8 = 0;
+    let nodeRows = [];
+    let swapRows = [];
+
+    function setProviderSort(key) {
+      providerSort.direction = providerSort.key === key
+        ? (providerSort.direction === 'desc' ? 'asc' : 'desc')
+        : defaultSortDirection(key);
+      providerSort.key = key;
+      renderDepositors(providerRows, providerDepositedTotalE8);
+    }
+
+    function setNodeSort(key) {
+      nodeSort.direction = nodeSort.key === key
+        ? (nodeSort.direction === 'desc' ? 'asc' : 'desc')
+        : defaultSortDirection(key);
+      nodeSort.key = key;
+      renderNodes(nodeRows);
+    }
+
+    function setSwapSort(key) {
+      swapSort.direction = swapSort.key === key
+        ? (swapSort.direction === 'desc' ? 'asc' : 'desc')
+        : defaultSortDirection(key);
+      swapSort.key = key;
+      renderSwaps(swapRows);
+    }
+
+    function renderNodes(nodes) {
+      nodeRows = nodes;
+      updateSortButtons('nodes', nodeSort, ['address', 'bond', 'status']);
+
+      const tbody = document.getElementById('nodes-tbody');
+      const sorted = [...nodes].sort((a, b) => compareSorted(a, b, nodeSort.key, nodeSort.direction));
+      const totalBondedAcrossNodes = nodes.reduce((sum, node) => sum + Number(node.bond || 0), 0);
+      const largestBondNode = nodes.reduce((largest, node) => Number(node.bond || 0) > Number(largest.bond || 0) ? node : largest, { bond: 0, address: '' });
+      const largestBond = Number(largestBondNode.bond || 0);
+      const largestShare = totalBondedAcrossNodes > 0 ? (largestBond / totalBondedAcrossNodes) * 100 : 0;
+
+      setText('node-summary-bonded', formatRune(totalBondedAcrossNodes));
+      setText('node-summary-bonded-note', formatUSD(totalBondedAcrossNodes) || 'Capital currently parked in node bonds.');
+      setText('node-summary-activity', `${activeNodeCount} active`);
+      setText('node-summary-activity-note', `${standbyNodeCount} standby · ${nodes.length} tracked total`);
+      setText('node-summary-largest', largestBond > 0 ? formatPercent(largestShare, 1) : '—');
+      setText('node-summary-largest-note', largestBond > 0 ? `${formatRune(largestBond)} on the largest allocation` : 'No bonded node allocation yet.');
+      setText('node-summary-with-bond', `${bondedNodeCount}`);
+      setText('node-summary-with-bond-note', `${nodes.length} tracked LP nodes in total`);
+
+      tbody.innerHTML = sorted.map((n, i) => {
+        const bond = Number(n.bond);
+        const statusClass = n.status === 'Active' ? 'active' : 'standby';
+        return `<tr>
+          <td class="row-num" data-label="Rank">${i + 1}</td>
+          <td class="node-addr sticky-col primary-cell" data-label="Node address">
+            <a href="https://thorchain.net/address/${n.address}" target="_blank" rel="noopener">${truncAddr(n.address)}</a>
+          </td>
+          <td class="${bond > 0 ? 'bond-amount' : 'bond-zero'}" data-label="Bond">${bond > 0 ? formatRune(n.bond) : '0 ᚱ'}</td>
+          <td data-label="Status"><span class="badge ${statusClass}">${n.status}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function fetchAPY() {
+      const [earningsData, networkData] = await Promise.all([
+        fetchMidgard('/history/earnings?interval=day&count=30'),
+        fetchMidgard('/network')
+      ]);
+
+      const intervals = earningsData.intervals || [];
+      const totalBondingEarnings30d = intervals.reduce(
+        (sum, i) => sum + Number(i.bondingEarnings), 0
+      );
+      const totalActiveBond = Number(networkData.bondMetrics?.totalActiveBond || 0);
+      const days = intervals.length || 30;
+      const derivedBondingAPY = totalActiveBond > 0
+        ? (totalBondingEarnings30d / totalActiveBond) * (365 / days)
+        : 0;
+      const reportedBondingAPY = Number(networkData.bondingAPY || 0);
+
+      // Midgard already exposes network bonding APY directly. Prefer it over
+      // mixing 30d earnings with today's active bond, which can overstate yield.
+      bondingAPY = reportedBondingAPY > 0 ? reportedBondingAPY : derivedBondingAPY;
+      setText('network-apy', formatPercent(bondingAPY * 100));
+      setText(
+        'network-apy-note',
+        reportedBondingAPY > 0 ? 'Midgard reported network APY' : `30-day earnings estimate over ${days} days`
+      );
+      dailyBondingHistory = intervals
+        .map(i => Number(i.bondingEarnings) / 1e8)
+        .filter(v => Number.isFinite(v));
+      const totalActiveBondRune = totalActiveBond / 1e8;
+      let dailyAPYHistory = [];
+      let dailyDates = [];
+      if (totalActiveBondRune > 0 && dailyBondingHistory.length > 1) {
+        dailyAPYHistory = dailyBondingHistory.map(daily => (daily / totalActiveBondRune) * 365 * 100);
+        dailyDates = intervals.map(iv => {
+          const ts = Number(iv.startTime || iv.endTime || 0);
+          return new Date((ts > 0 ? ts : (Date.now() / 1000)) * 1000);
+        });
+      }
+      if (dailyAPYHistory.length > 1) {
+        renderSparkline('hero-sparkline', dailyAPYHistory, { unit: '%', dates: dailyDates });
+      }
+    }
+
+    async function fetchBonds() {
+      const d = await fetchMidgard(`/bonds/${LP_ADDRESS}`);
+
+      lpBondedE8 = Number(d.totalBonded || 0);
+      setKPIRune('total-bonded', lpBondedE8);
+
+      const nodes = d.nodes || [];
+      const activeNodes = nodes.filter(n => n.status === 'Active');
+      const standbyNodes = nodes.filter(n => n.status !== 'Active');
+      const withBond = nodes.filter(n => Number(n.bond) > 0);
+      bondedNodeCount = withBond.length;
+      activeNodeCount = activeNodes.length;
+      standbyNodeCount = standbyNodes.length;
+
+      setText('active-nodes', activeNodes.length);
+      setText('node-breakdown', `${withBond.length} bonded · ${standbyNodes.length} standby`);
+      setText('node-count', `${nodes.length} nodes · ${withBond.length} with bond`);
+      renderNodes(nodes);
+    }
+
+    async function fetchBalance() {
+      const d = await fetchThornode(`/cosmos/bank/v1beta1/balances/${LP_ADDRESS}`);
+      const rune = d.balances?.find(b => b.denom === 'rune');
+      lpBalanceE8 = Number(rune ? rune.amount : '0');
+      setKPIRune('rune-balance', lpBalanceE8);
+    }
+
+    function getCachedActions(cacheKey, maxAgeNs = 0n) {
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (!cached) return [];
+        const parsed = JSON.parse(cached);
+        if (maxAgeNs > 0n) {
+           return parsed.filter(a => BigInt(a.date) >= maxAgeNs);
+        }
+        return parsed;
+      } catch (e) { return []; }
+    }
+
+    async function fetchActionsIncremental(cacheKey, pathBase, maxAgeNs = 0n) {
+      const cachedActions = getCachedActions(cacheKey, maxAgeNs);
+      let newestCachedDateNs = 0n;
+      if (cachedActions.length > 0) {
+        newestCachedDateNs = cachedActions.reduce((max, a) => {
+           const d = BigInt(a.date);
+           return d > max ? d : max;
+        }, 0n);
+      }
+
+      let newActions = [];
+      let nextPageToken = '';
+      do {
+        const path = pathBase + (nextPageToken ? `&nextPageToken=${encodeURIComponent(nextPageToken)}` : '');
+        const d = await fetchMidgard(path);
+        const actions = d.actions || [];
+
+        let reachedCache = false;
+        let reachedTimeLimit = false;
+
+        for (const a of actions) {
+          const dateNs = BigInt(a.date);
+          if (maxAgeNs > 0n && dateNs < maxAgeNs) {
+            reachedTimeLimit = true;
+            break;
+          }
+          if (dateNs <= newestCachedDateNs) {
+             reachedCache = true;
+             break; 
+          }
+          newActions.push(a);
+        }
+
+        if (reachedCache || reachedTimeLimit) break;
+        nextPageToken = d.meta?.nextPageToken || '';
+      } while (nextPageToken);
+
+      const combined = [...newActions, ...cachedActions];
+      const unique = [];
+      const seen = new Set();
+      for (const a of combined) {
+        const key = a.date + '_' + (a.in?.[0]?.txID || a.type);
+        if (!seen.has(key)) {
+           seen.add(key);
+           unique.push(a);
+        }
+      }
+
+      unique.sort((a, b) => {
+        const dateA = BigInt(a.date);
+        const dateB = BigInt(b.date);
+        if (dateA === dateB) return 0;
+        return dateA > dateB ? -1 : 1;
+      });
+
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(unique));
+      } catch(e) { }
+      
+      return unique;
+    }
+
+    async function fetchRedemptionVolume() {
+      redemptionStatus = 'loading';
+      try {
+        const thirtyDaysAgoNs = BigInt(Date.now() - 30 * 24 * 60 * 60 * 1000) * 1000000n;
+        const pathBase = `/actions?address=${LP_ADDRESS}&limit=50`;
+        const allActions = await fetchActionsIncremental('runebond_all_actions', pathBase, thirtyDaysAgoNs);
+
+        const outgoingPayouts = allActions.filter(a => {
+          if (a.type !== 'send') return false;
+          if (BigInt(a.date) < thirtyDaysAgoNs) return false;
+          if (a.in?.[0]?.address !== LP_ADDRESS) return false;
+          const outAddr = a.out?.[0]?.address;
+          if (!outAddr || outAddr === LP_ADDRESS) return false;
+          return true;
+        });
+
+        payoutVolume30dE8 = outgoingPayouts.reduce((sum, a) => {
+          const coins = a.out?.[0]?.coins || [];
+          return sum + coins.reduce((s, c) => s + Number(c.amount), 0);
+        }, 0);
+
+        swapRows = outgoingPayouts.map((action) => {
+          const netPayoutE8 = (action.out?.[0]?.coins || []).reduce((sum, coin) => sum + Number(coin.amount), 0);
+          const grossExitE8 = Math.round(netPayoutE8 / (1 - LP_FEE));
+          const feeRetainedE8 = grossExitE8 - netPayoutE8;
+          const dateMs = Number(BigInt(action.date) / 1000000n);
+          return {
+            recipient: action.out?.[0]?.address || '',
+            netPayoutE8,
+            grossExitE8,
+            feeRetainedE8,
+            dateMs,
+            txId: action.in?.[0]?.txID || action.out?.[0]?.txID || ''
+          };
+        }).filter((swap) => swap.recipient && swap.netPayoutE8 > 0);
+
+        redemptionVolume30dE8 = Math.round(payoutVolume30dE8 / (1 - LP_FEE));
+        feeIncome30dE8 = redemptionVolume30dE8 - payoutVolume30dE8;
+        redemptionCount30d = outgoingPayouts.length;
+        redemptionDays = 30;
+        renderSwaps(swapRows);
+
+        const incomingDeposits = allActions.filter(a => {
+          if (a.type !== 'send') return false;
+          if (BigInt(a.date) < thirtyDaysAgoNs) return false;
+          const outAddr = a.out?.[0]?.address;
+          if (outAddr !== LP_ADDRESS) return false;
+          return true;
+        });
+        deposits30dE8 = incomingDeposits.reduce((sum, a) => {
+          const coins = a.out?.[0]?.coins || [];
+          return sum + coins.reduce((s, c) => s + Number(c.amount), 0);
+        }, 0);
+
+        redemptionsLoaded = true;
+        redemptionStatus = 'ready';
+      } catch (err) {
+        redemptionsLoaded = false;
+        redemptionStatus = 'error';
+        renderSwaps([], { error: err.message });
+        console.warn('fetchRedemptionVolume failed:', err.message);
+        throw err;
+      }
+    }
+
+    function calculateLPMetrics() {
+      const totalCapitalE8 = lpBondedE8 + lpBalanceE8;
+      updateYieldStatus();
+      if (totalCapitalE8 === 0) return;
+
+      const bondedRune = lpBondedE8 / 1e8;
+      const totalRune = totalCapitalE8 / 1e8;
+
+      setKPIRune('total-capital', totalCapitalE8);
+      setText('total-capital-usd', formatUSD(totalCapitalE8));
+      setText('node-summary-bonded-note', formatUSD(lpBondedE8) || 'Capital currently parked in node bonds.');
+      if (providerRows.length) {
+        const investorValueTotalE8 = providerRows.reduce((sum, provider) => sum + provider.currentValueE8, 0);
+        setText('provider-summary-value-note', formatUSD(Math.round(investorValueTotalE8)) || 'Deposited capital plus investor-side yield.');
+      }
+
+      const bondedPct = (lpBondedE8 / totalCapitalE8 * 100).toFixed(1);
+      const liquidPct = (lpBalanceE8 / totalCapitalE8 * 100).toFixed(1);
+      setText('bonded-pct', `${bondedPct}% of capital` + (runePrice ? ' · ' + formatUSD(lpBondedE8) : ''));
+      setText('liquid-pct', `${liquidPct}% of capital` + (runePrice ? ' · ' + formatUSD(lpBalanceE8) : ''));
+      setText(
+        'hero-capital-note',
+        `${bondedPct}% bonded · ${liquidPct}% liquid` +
+        (bondedNodeCount ? ` · ${bondedNodeCount} nodes with bond` : '')
+      );
+
+      let bondingYieldOnTotal = null;
+      if (bondingAPY > 0) {
+        const bondingEarningsAnnual = bondedRune * bondingAPY;
+        bondingYieldOnTotal = (bondingEarningsAnnual / totalRune) * 100;
+        setText('bonding-yield-pct', formatPercent(bondingYieldOnTotal));
+        setText('bonding-yield-rune', `~${bondingEarningsAnnual.toFixed(0)} ᚱ/yr from ${bondedRune.toFixed(0)} ᚱ bonded`);
+        setText('hero-bonding-yield', formatPercent(bondingYieldOnTotal));
+        setText('hero-bonding-note', `~${bondingEarningsAnnual.toFixed(0)} ᚱ/yr from ${bondedRune.toFixed(0)} ᚱ bonded at ${formatPercent(bondingAPY * 100)}`);
+        setText('split-bonding', formatPercent(bondingYieldOnTotal));
+        setText('split-bonding-note', `${bondedPct}% of LP capital is earning the network bond rate.`);
+      } else {
+        setText('bonding-yield-pct', '—');
+        setText('bonding-yield-rune', 'Network bonding APY unavailable');
+        setText('hero-bonding-yield', '—');
+        setText('hero-bonding-note', 'Network bonding APY unavailable right now.');
+        setText('split-bonding', '—');
+        setText('split-bonding-note', 'Network bonding APY unavailable right now.');
+      }
+
+      let feeYieldOnTotal = null;
+
+      if (redemptionsLoaded) {
+        const feeIncome30d = feeIncome30dE8 / 1e8;
+        const feeIncomeAnnual = feeIncome30d * (365 / redemptionDays);
+        feeYieldOnTotal = (feeIncomeAnnual / totalRune) * 100;
+        setText('fee-yield-pct', formatPercent(feeYieldOnTotal));
+        setText(
+          'fee-yield-rune',
+          `${feeIncome30d.toFixed(2)} ᚱ retained last 30d · ~${(payoutVolume30dE8 / 1e8).toFixed(2)} ᚱ paid out net`
+        );
+        setText('hero-fee-yield', formatPercent(feeYieldOnTotal));
+        setText('hero-fee-note', `${redemptionCount30d} payouts · ${formatRune(redemptionVolume30dE8)} gross exit volume in 30d`);
+        setText('split-fees', formatPercent(feeYieldOnTotal));
+        setText('split-fees-note', `${redemptionCount30d} payouts drove ${formatRune(redemptionVolume30dE8)} of gross exits.`);
+
+        setText('redemption-volume', formatRune(redemptionVolume30dE8));
+        setText('redemption-count', `${redemptionCount30d} payouts · gross volume inferred from net sends`);
+        setText('apy-note', 'Gross LP yield from bonding + payout fees before the 50 / 50 split');
+      } else if (redemptionStatus === 'error') {
+        setText('fee-yield-pct', '—');
+        setText('fee-yield-rune', '30d claim history unavailable');
+        setText('redemption-volume', '—');
+        setText('redemption-count', 'Could not load recent claims');
+        setText('apy-note', bondingYieldOnTotal !== null ? 'Bonding-only fallback until fee history returns' : 'Fee history unavailable');
+        setText('hero-fee-yield', '—');
+        setText('hero-fee-note', 'Recent payout history could not be loaded.');
+        setText('split-fees', '—');
+        setText('split-fees-note', 'Recent payout history could not be loaded.');
+      } else {
+        setText('fee-yield-pct', 'Loading…');
+        setText('fee-yield-rune', 'Fetching 30d claim history…');
+        setText('redemption-volume', '—');
+        setText('redemption-count', 'Fetching recent claims…');
+        setText('apy-note', bondingYieldOnTotal !== null ? 'Bonding loaded, fee history still syncing' : 'Loading live APY inputs');
+        setText('hero-fee-yield', 'Loading…');
+        setText('hero-fee-note', 'Fetching last 30d payouts and exits…');
+        setText('split-fees', 'Loading…');
+        setText('split-fees-note', 'Fetching recent exits and payout history…');
+      }
+
+      const lpEffectiveAPY = (bondingYieldOnTotal || 0) + (feeYieldOnTotal || 0);
+      const investorsAPY = investorTake(lpEffectiveAPY);
+      const runebondAPY = runebondTake(lpEffectiveAPY);
+      if (redemptionsLoaded) {
+        setText('lp-effective-apy', lpEffectiveAPY > 0 ? formatPercent(lpEffectiveAPY) : '—');
+        setText('investors-apy', investorsAPY > 0 ? formatPercent(investorsAPY) : '—');
+        setText('runebond-apy', runebondAPY > 0 ? formatPercent(runebondAPY) : '—');
+        setText('split-gross', lpEffectiveAPY > 0 ? formatPercent(lpEffectiveAPY) : '—');
+        setText('split-gross-note', 'Bonding contribution plus the 30-day fee contribution.');
+        setText('split-investor', investorsAPY > 0 ? formatPercent(investorsAPY) : '—');
+        setText('split-investor-note', `${formatPercent(INVESTOR_SHARE * 100, 0)} of positive LP APY. Runebond captures ${runebondAPY > 0 ? formatPercent(runebondAPY) : '0.00%'}.`);
+      } else if (redemptionStatus === 'error') {
+        setText('lp-effective-apy', bondingYieldOnTotal !== null ? formatPercent(bondingYieldOnTotal) : '—');
+        setText('investors-apy', bondingYieldOnTotal !== null ? formatPercent(investorTake(bondingYieldOnTotal)) : '—');
+        setText('runebond-apy', bondingYieldOnTotal !== null ? formatPercent(runebondTake(bondingYieldOnTotal)) : '—');
+        setText('split-gross', bondingYieldOnTotal !== null ? formatPercent(bondingYieldOnTotal) : '—');
+        setText('split-gross-note', 'Temporary bonding-only fallback while fee history is unavailable.');
+        setText('split-investor', bondingYieldOnTotal !== null ? formatPercent(investorTake(bondingYieldOnTotal)) : '—');
+        setText('split-investor-note', 'Investor side shown on the bonding-only fallback.');
+      } else {
+        setLoadingMetric('lp-effective-apy');
+        setLoadingMetric('investors-apy');
+        setLoadingMetric('runebond-apy');
+        setText('split-gross', 'Loading…');
+        setText('split-gross-note', 'Waiting for fee history to finish syncing.');
+        setText('split-investor', 'Loading…');
+        setText('split-investor-note', 'Investor side updates when gross LP APY is ready.');
+      }
+      setText('proj-capital', formatRune(totalCapitalE8));
+      updateYieldStatus();
+
+      // Reflect headline APY in the document title for tab visibility
+      const headline = (redemptionsLoaded && investorsAPY > 0)
+        ? formatPercent(investorsAPY)
+        : (bondingYieldOnTotal !== null && investorTake(bondingYieldOnTotal) > 0
+            ? formatPercent(investorTake(bondingYieldOnTotal))
+            : null);
+      document.title = headline
+        ? `Runebond LP · ${headline} APY`
+        : 'Runebond LP Dashboard';
+    }
+
+    async function fetchAll() {
+      if (refreshPromise) return refreshPromise;
+
+      const refreshButton = document.getElementById('refresh-button');
+      if (refreshButton) {
+        refreshButton.disabled = true;
+        refreshButton.textContent = '…';
+        refreshButton.setAttribute('aria-label', 'Refreshing data');
+        refreshButton.setAttribute('title', 'Refreshing data');
+      }
+      setText('last-update', 'Refreshing live data…');
+      redemptionsLoaded = false;
+      redemptionStatus = 'loading';
+      usdUsedFallback = false;
+      updateYieldStatus();
+      updateSourceHealthStatus(0, true);
+      setProviderSyncStatus('loading', 'Syncing');
+      if (primeRunePriceFromCache()) {
+        updateUsdStatus();
+      } else {
+        runePrice = null;
+        runePriceSource = 'loading';
+        runePriceTimestamp = 0;
+        updateUsdStatus();
+      }
+
+      refreshPromise = (async () => {
+        const startedAt = new Date();
+        const coreResults = await Promise.allSettled([
+          fetchAPY(),
+          fetchBonds(),
+          fetchBalance()
+        ]);
+
+        calculateLPMetrics();
+        const coreWarnings = coreResults.filter(result => result.status === 'rejected').length;
+        setText('last-update', coreWarnings
+          ? `Core data refreshed with ${coreWarnings} warning${coreWarnings > 1 ? 's' : ''}; loading history…`
+          : 'Core data refreshed; loading history…');
+        updateSourceHealthStatus(coreWarnings, false);
+
+        const runePricePromise = fetchRunePrice()
+          .finally(() => {
+            calculateLPMetrics();
+          });
+
+        const redemptionPromise = fetchRedemptionVolume()
+          .finally(() => {
+            calculateLPMetrics();
+            setText('last-update', 'Yield data refreshed; syncing investor table…');
+          });
+
+        const depositorPromise = fetchDepositors();
+
+        const backgroundResults = await Promise.allSettled([
+          runePricePromise,
+          redemptionPromise,
+          depositorPromise
+        ]);
+
+        const backgroundWarnings = backgroundResults.filter(result => result.status === 'rejected').length;
+        const totalWarnings = coreWarnings + backgroundWarnings + (usdUsedFallback ? 1 : 0);
+        const stamp = startedAt.toLocaleTimeString();
+        updateSourceHealthStatus(totalWarnings, false);
+        setText(
+          'last-update',
+          totalWarnings
+            ? `Last updated ${stamp} · ${totalWarnings} source warning${totalWarnings > 1 ? 's' : ''}`
+            : `Last updated ${stamp}`
+        );
+        hasCompletedInitialHydration = true;
+        lastSuccessfulFetch = Date.now();
+        updateStaleChip();
+      })().catch(err => {
+        console.error('Fetch error:', err);
+        setText('last-update', `Update failed · ${err.message}`);
+        updateSourceHealthStatus(1, false);
+      }).finally(() => {
+        if (refreshButton) {
+          refreshButton.disabled = false;
+          refreshButton.textContent = '↻';
+          refreshButton.setAttribute('aria-label', 'Refresh data');
+          refreshButton.setAttribute('title', 'Refresh data');
+        }
+        refreshPromise = null;
+      });
+
+      return refreshPromise;
+    }
+
+    // Depositors tracking
+    async function fetchDepositors() {
+      try {
+        // Fetch ALL send actions (no time limit) to find all depositors
+        const pathBase = `/actions?address=${LP_ADDRESS}&type=send&limit=50`;
+        const allSends = await fetchActionsIncremental('runebond_send_actions', pathBase, 0n);
+
+        // Find deposits: sends WHERE out.address === LP_ADDRESS (someone sent TO LP)
+        const deposits = allSends.filter(a => {
+          const outAddr = a.out?.[0]?.address;
+          return outAddr === LP_ADDRESS;
+        });
+
+        // Track INDIVIDUAL deposits (not grouped yet) for time-weighting
+        const now = Date.now();
+        const individualDeposits = deposits.map(a => {
+          const sender = a.in?.[0]?.address;
+          const amount = a.in?.[0]?.coins?.reduce((s, c) => s + Number(c.amount), 0) || 0;
+          const dateMs = Number(BigInt(a.date) / 1000000n);
+          const daysInLP = Math.max(1, (now - dateMs) / (24 * 60 * 60 * 1000));
+          return { sender, amount, dateMs, daysInLP };
+        }).filter(d => d.sender && d.amount > 0);
+
+        // Total deposited and total earnings
+        const totalDeposited = individualDeposits.reduce((s, d) => s + d.amount, 0);
+        const totalCapitalE8 = lpBondedE8 + lpBalanceE8;
+        const grossProfitE8 = totalCapitalE8 - totalDeposited;
+        const investorEarningsPoolE8 = investorTake(grossProfitE8);
+
+        // Time-weighted earnings: weight = amount × days_in_LP
+        // Each deposit's share of earnings = its weight / total weight
+        const totalWeight = individualDeposits.reduce((s, d) => s + d.amount * d.daysInLP, 0);
+
+        // Group by address with time-weighted earnings
+        const depositorMap = {};
+        individualDeposits.forEach(d => {
+          if (!depositorMap[d.sender]) {
+            depositorMap[d.sender] = { 
+              totalE8: 0, grossEarningsE8: 0, investorEarningsE8: 0,
+              firstDateMs: d.dateMs, lastDateMs: d.dateMs, txCount: 0 
+            };
+          }
+          depositorMap[d.sender].totalE8 += d.amount;
+          depositorMap[d.sender].txCount++;
+          // Time-weighted share of earnings for this individual deposit
+          const weight = d.amount * d.daysInLP;
+          const earningsShare = totalWeight > 0 ? weight / totalWeight : 0;
+          depositorMap[d.sender].grossEarningsE8 += grossProfitE8 * earningsShare;
+          depositorMap[d.sender].investorEarningsE8 += investorEarningsPoolE8 * earningsShare;
+          // Track dates
+          if (d.dateMs < depositorMap[d.sender].firstDateMs) {
+            depositorMap[d.sender].firstDateMs = d.dateMs;
+          }
+          if (d.dateMs > depositorMap[d.sender].lastDateMs) {
+            depositorMap[d.sender].lastDateMs = d.dateMs;
+          }
+        });
+
+        const providers = Object.entries(depositorMap)
+          .filter(([, data]) => data.totalE8 >= 1e8) // min 1 RUNE
+          .map(([addr, data]) => {
+            const share = totalDeposited > 0 ? data.totalE8 / totalDeposited : 0;
+            const currentValueE8 = data.totalE8 + data.investorEarningsE8;
+            const grossGrowthPct = data.totalE8 > 0 ? (data.grossEarningsE8 / data.totalE8) * 100 : 0;
+            const investorGrowthPct = data.totalE8 > 0 ? (data.investorEarningsE8 / data.totalE8) * 100 : 0;
+            const firstDate = new Date(data.firstDateMs);
+            const daysIn = Math.max(1, (now - data.firstDateMs) / (24 * 60 * 60 * 1000));
+            return { addr, ...data, share, currentValueE8, grossGrowthPct, investorGrowthPct, firstDate, daysIn };
+          })
+          .sort((a, b) => b.totalE8 - a.totalE8);
+
+        renderDepositors(providers, totalDeposited);
+      } catch (err) {
+        console.error('fetchDepositors failed:', err);
+        setText('providers-count', 'Error loading');
+        setProviderSyncStatus('warning', 'Warning');
+        setText('provider-summary-deposited', '—');
+        setText('provider-summary-gross', '—');
+        setText('provider-summary-investor-yield', '—');
+        setText('provider-summary-value', '—');
+        setText('provider-summary-value-note', 'Deposited capital plus investor-side yield.');
+        document.getElementById('providers-tbody').innerHTML = 
+          `<tr class="table-message"><td colspan="6" style="color:var(--red);padding:32px">
+            Failed to load provider data: ${err.message}<br>
+            <small style="color:var(--text3)">Try refreshing — API may be temporarily unavailable</small>
+          </td></tr>`;
+        throw err;
+      }
+    }
+
+    function renderDepositors(providers, totalDeposited) {
+      providerRows = providers;
+      providerDepositedTotalE8 = totalDeposited;
+      setText('providers-count', `${providers.length} investors · ${formatRune(totalDeposited)} deposited capital`);
+      setProviderSyncStatus('live', 'Live');
+      updateSortButtons('providers', providerSort, ['addr', 'totalE8', 'share', 'grossEarningsE8', 'investorEarningsE8', 'currentValueE8']);
+
+      const grossEarningsTotalE8 = providers.reduce((sum, provider) => sum + provider.grossEarningsE8, 0);
+      const investorYieldTotalE8 = providers.reduce((sum, provider) => sum + provider.investorEarningsE8, 0);
+      const investorValueTotalE8 = providers.reduce((sum, provider) => sum + provider.currentValueE8, 0);
+
+      setText('provider-summary-deposited', formatRune(totalDeposited));
+      setText('provider-summary-deposited-note', `${providers.length} investor wallet${providers.length === 1 ? '' : 's'} tracked in the pool`);
+      setText('provider-summary-gross', formatSignedRune(grossEarningsTotalE8));
+      setText('provider-summary-gross-note', 'Accrued before the 50 / 50 positive-yield split.');
+      setText('provider-summary-investor-yield', formatSignedRune(investorYieldTotalE8));
+      setText('provider-summary-investor-yield-note', 'The investor share of positive pool profit.');
+      setText('provider-summary-value', formatRune(Math.round(investorValueTotalE8)));
+      setText('provider-summary-value-note', formatUSD(Math.round(investorValueTotalE8)) || 'Deposited capital plus investor-side yield.');
+
+      const tbody = document.getElementById('providers-tbody');
+      if (providers.length === 0) {
+        tbody.innerHTML = '<tr class="table-message"><td colspan="6" style="padding:32px">No deposit data available</td></tr>';
+        return;
+      }
+
+      const sortedProviders = [...providers].sort((a, b) => compareSorted(a, b, providerSort.key, providerSort.direction));
+
+      tbody.innerHTML = sortedProviders.map(p => {
+        const sharePct = (p.share * 100).toFixed(1);
+        const grossGrowthClass = p.grossEarningsE8 >= 0 ? 'growth-pos' : 'growth-neg';
+        const grossGrowthSign = p.grossEarningsE8 >= 0 ? '+' : '';
+        const grossGrowthRune = p.grossEarningsE8 / 1e8;
+        const investorGrowthClass = p.investorEarningsE8 >= 0 ? 'growth-pos' : 'growth-neg';
+        const investorGrowthSign = p.investorEarningsE8 >= 0 ? '+' : '';
+        const investorGrowthRune = p.investorEarningsE8 / 1e8;
+        const dateStr = p.firstDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+        return `<tr>
+          <td class="sticky-col primary-cell" data-label="Address">
+            <div class="node-addr"><a href="https://thorchain.net/address/${p.addr}" target="_blank" rel="noopener">${truncAddr(p.addr)}</a></div>
+            <div class="cell-sub">Since ${dateStr} · ${p.txCount} tx${p.txCount > 1 ? 's' : ''}</div>
+          </td>
+          <td class="deposited" data-label="Deposited">${formatRune(p.totalE8)}</td>
+          <td data-label="Pool share">
+            <div class="share-pct">${sharePct}%</div>
+            <div class="share-bar"><div class="fill" style="width:${sharePct}%"></div></div>
+          </td>
+          <td data-label="Gross yield">
+            <div class="${grossGrowthClass}">${grossGrowthSign}${grossGrowthRune.toFixed(1)} ᚱ</div>
+            <div class="cell-sub">${grossGrowthSign}${p.grossGrowthPct.toFixed(1)}% gross</div>
+          </td>
+          <td data-label="Investor yield">
+            <div class="${investorGrowthClass}">${investorGrowthSign}${investorGrowthRune.toFixed(1)} ᚱ</div>
+            <div class="cell-sub">${investorGrowthSign}${p.investorGrowthPct.toFixed(1)}% investor</div>
+          </td>
+          <td class="current-val" data-label="Investor value">${formatRune(Math.round(p.currentValueE8))}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function updateStaleChip() {
+      const chip = document.getElementById('stale-chip');
+      if (!chip) return;
+      if (!lastSuccessfulFetch) { chip.hidden = true; return; }
+      const ageMs = Date.now() - lastSuccessfulFetch;
+      if (ageMs <= STALE_THRESHOLD_MS) { chip.hidden = true; return; }
+      const mins = Math.floor(ageMs / 60000);
+      chip.hidden = false;
+      chip.textContent = mins < 60 ? `Stale · ${mins}m ago` : `Stale · ${Math.floor(mins / 60)}h ago`;
+    }
+
+    function renderSparkline(targetId, values, options = {}) {
+      const host = document.getElementById(targetId);
+      if (!host || !Array.isArray(values) || values.length < 2) return;
+      const stage = host.closest('.spark-stage');
+      const svg = host.querySelector('svg');
+      const yAxis = stage ? stage.querySelector('.spark-yaxis') : null;
+      const xAxis = stage ? stage.querySelector('.spark-xaxis') : null;
+      const tooltip = host.querySelector('.spark-tooltip');
+      const cursor = host.querySelector('.spark-cursor');
+      const dot = host.querySelector('.spark-dot');
+      const lineGroup = host.querySelector('.spark-line');
+      const areaGroup = host.querySelector('.spark-area');
+      const gridGroup = host.querySelector('.spark-grid');
+      if (!svg || !lineGroup) return;
+
+      const unit = options.unit || '%';
+      const dates = options.dates || [];
+      const w = 220, h = 64, padTop = 6, padBottom = 6;
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const span = Math.max(max - min, 1e-9);
+      const niceMin = min - span * 0.08;
+      const niceMax = max + span * 0.08;
+      const niceSpan = niceMax - niceMin;
+      const stepX = (w) / (values.length - 1);
+      const yFor = v => h - padBottom - ((v - niceMin) / niceSpan) * (h - padTop - padBottom);
+      const points = values.map((v, i) => `${(i * stepX).toFixed(2)},${yFor(v).toFixed(2)}`);
+      const polyline = points.join(' ');
+      const lastIdx = values.length - 1;
+      const areaPath = `M0,${h} L${polyline.replace(/ /g, ' L')} L${(lastIdx * stepX).toFixed(2)},${h} Z`;
+      const lastX = (lastIdx * stepX).toFixed(2);
+      const lastY = yFor(values[lastIdx]).toFixed(2);
+
+      areaGroup.innerHTML = `
+        <defs><linearGradient id="sg-${targetId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c9a063" stop-opacity="0.30"/>
+          <stop offset="100%" stop-color="#c9a063" stop-opacity="0"/>
+        </linearGradient></defs>
+        <path d="${areaPath}" fill="url(#sg-${targetId})" stroke="none"/>`;
+      lineGroup.innerHTML = `
+        <polyline points="${polyline}" fill="none" stroke="#c9a063" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+        <circle cx="${lastX}" cy="${lastY}" r="2.8" fill="#c9a063"/>`;
+      // Background grid (3 horizontal lines at min/mid/max)
+      const midV = (niceMin + niceMax) / 2;
+      gridGroup.innerHTML = `
+        <line x1="0" y1="${yFor(niceMax).toFixed(2)}" x2="${w}" y2="${yFor(niceMax).toFixed(2)}"/>
+        <line x1="0" y1="${yFor(midV).toFixed(2)}" x2="${w}" y2="${yFor(midV).toFixed(2)}"/>
+        <line x1="0" y1="${yFor(niceMin).toFixed(2)}" x2="${w}" y2="${yFor(niceMin).toFixed(2)}"/>`;
+      cursor.setAttribute('y1', '0');
+      cursor.setAttribute('y2', String(h));
+
+      // Y-axis labels (3): max, mid, min
+      const fmtVal = v => unit === '%'
+        ? v.toFixed(2) + '%'
+        : (v >= 1000 ? (v / 1000).toFixed(1) + 'K ᚱ' : v.toFixed(0) + ' ᚱ');
+      if (yAxis) {
+        const spans = yAxis.querySelectorAll('span');
+        spans[0].textContent = fmtVal(niceMax);
+        spans[1].textContent = fmtVal(midV);
+        spans[2].textContent = fmtVal(niceMin);
+      }
+      // X-axis labels: first and last date
+      if (xAxis && dates.length === values.length) {
+        const fmtDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
+        const spans = xAxis.querySelectorAll('span');
+        spans[0].textContent = fmtDate(dates[0]);
+        spans[1].textContent = fmtDate(dates[dates.length - 1]);
+      }
+
+      // Hover interaction
+      const onMove = (evt) => {
+        const rect = host.getBoundingClientRect();
+        const xRel = (evt.clientX - rect.left) / rect.width;
+        const idx = Math.max(0, Math.min(values.length - 1, Math.round(xRel * (values.length - 1))));
+        const v = values[idx];
+        const xVB = idx * stepX;
+        const yVB = yFor(v);
+        cursor.setAttribute('x1', String(xVB));
+        cursor.setAttribute('x2', String(xVB));
+        dot.setAttribute('cx', String(xVB));
+        dot.setAttribute('cy', String(yVB));
+        host.classList.add('hovering');
+        const xPx = (xVB / w) * rect.width;
+        const yPx = (yVB / h) * rect.height;
+        tooltip.style.left = `${xPx}px`;
+        tooltip.style.top = `${yPx}px`;
+        const date = dates[idx];
+        tooltip.querySelector('.tt-date').textContent = date
+          ? date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase()
+          : `Day ${idx + 1}`;
+        tooltip.querySelector('.tt-val').textContent = fmtVal(v);
+      };
+      const onLeave = () => host.classList.remove('hovering');
+      host.onmousemove = onMove;
+      host.onmouseleave = onLeave;
+      host.ontouchstart = (e) => {
+        if (e.touches.length) onMove({ clientX: e.touches[0].clientX });
+      };
+      host.ontouchmove = host.ontouchstart;
+      host.ontouchend = onLeave;
+    }
+
+    function populateDemo() {
+      const RUNE_USD = 4.2;
+      runePrice = RUNE_USD;
+      runePriceSource = 'cached';
+      runePriceTimestamp = Date.now();
+
+      // ─── Capital / Bonded / Liquid / Nodes ───
+      const totalE8 = 241_000_000_000_000; // 2.41M
+      const bondedE8 = 192_000_000_000_000; // 1.92M (79.7%)
+      const liquidE8 = 49_000_000_000_000; // 490K (20.3%)
+      lpBondedE8 = bondedE8;
+      lpBalanceE8 = liquidE8;
+
+      setKPIRune('total-capital', totalE8);
+      setText('total-capital-usd', '≈ $10.1M');
+      setKPIRune('total-bonded', bondedE8);
+      setText('bonded-pct', '79.7% of capital · ≈ $8.06M');
+      setKPIRune('rune-balance', liquidE8);
+      setText('liquid-pct', '20.3% of capital · ≈ $2.06M');
+      setText('active-nodes', '7 / 9');
+      setText('node-breakdown', '7 bonded · 2 standby');
+      setText('node-count', '9 nodes · 7 with bond');
+
+      // ─── APY ladder ───
+      const grossLPapy = 22.86;
+      const bondingPart = 14.21;
+      const feesPart = 8.65;
+      const investorAPY = 11.43;
+      bondingAPY = 0.1450;
+
+      setText('network-apy', '14.50%');
+      setText('network-apy-note', 'Midgard reported network APY');
+      setText('bonding-yield-pct', `${bondingPart.toFixed(2)}%`);
+      setText('bonding-yield-rune', `~272,860 ᚱ/yr from 1,920,000 ᚱ bonded at 14.50%`);
+      setText('hero-bonding-yield', `${bondingPart.toFixed(2)}%`);
+      setText('hero-bonding-note', '79.7% of LP capital is earning the network bond rate');
+      setText('fee-yield-pct', `${feesPart.toFixed(2)}%`);
+      setText('fee-yield-rune', '142 payouts · 165K ᚱ gross volume in 30d');
+      setText('hero-fee-yield', `${feesPart.toFixed(2)}%`);
+      setText('hero-fee-note', '142 payouts drove 165K ᚱ of gross exits');
+      setText('redemption-volume', formatRuneShort(16_500_000_000_000));
+      setText('redemption-count', '142 payouts · gross volume inferred from net sends');
+
+      setText('split-bonding', `${bondingPart.toFixed(2)}%`);
+      setText('split-bonding-note', '79.7% of LP capital earns the network bond rate.');
+      setText('split-fees', `${feesPart.toFixed(2)}%`);
+      setText('split-fees-note', '142 payouts drove 165K ᚱ of gross exits.');
+      setText('split-gross', `${grossLPapy.toFixed(2)}%`);
+      setText('split-gross-note', 'Bonding contribution plus the 30-day fee contribution.');
+      setText('split-investor', `${investorAPY.toFixed(2)}%`);
+      setText('split-investor-note', '50% of positive LP APY. Runebond captures 11.43%.');
+
+      setText('lp-effective-apy', `${grossLPapy.toFixed(2)}%`);
+      setText('investors-apy', `${investorAPY.toFixed(2)}%`);
+      setText('runebond-apy', `${investorAPY.toFixed(2)}%`);
+      setText('apy-note', 'Gross LP yield from bonding + payout fees before the 50/50 split');
+      setText('proj-capital', formatRune(totalE8));
+      document.title = `Runebond LP · ${investorAPY.toFixed(2)}% APY · DEMO`;
+
+      // ─── Sparkline (30d bonding APY %, smooth wave with drift) ───
+      const days = 30;
+      const baseAPY = 14.20;
+      const dailyAPYHistoryDemo = Array.from({ length: days }, (_, i) => {
+        const t = i / (days - 1);
+        const wave = Math.sin(t * Math.PI * 2.4) * 1.05 + Math.sin(t * Math.PI * 5.1) * 0.45;
+        const drift = t * 0.40; // slight upward drift
+        const noise = (Math.sin(i * 7.13) + Math.cos(i * 3.7)) * 0.18;
+        return Math.max(8, baseAPY + wave + drift + noise);
+      });
+      const today = new Date();
+      const dailyDatesDemo = Array.from({ length: days }, (_, i) =>
+        new Date(today.getTime() - (days - 1 - i) * 24 * 60 * 60 * 1000)
+      );
+      dailyBondingHistory = dailyAPYHistoryDemo;
+      renderSparkline('hero-sparkline', dailyAPYHistoryDemo, { unit: '%', dates: dailyDatesDemo });
+
+      // ─── Investors table ───
+      const now = Date.now();
+      const day = 24 * 60 * 60 * 1000;
+      const sampleAddrs = [
+        'thor1qa9vxhd35e0kncvjvz5h3eu0pqfk6w8w3npxpz',
+        'thor1xy7m4qkrv5gh87cnfu9plzd2tcvajemkkd5r5p',
+        'thor1n9d2rwqfagts9zqx4mp8kgvcvzy3jhq3xtuhlw',
+        'thor1f4kmpsj9d3vvzedchhg2sayhfgu5ekvulrng7s',
+        'thor1ws3py8m9k7mlx2sgtq5fnj4hreve3pcs8z5tdn',
+        'thor1c6gtxjfeagvncm84zdqj7r6tzkdq8a8wxv9qk5',
+        'thor1k8jmrcqznvyk2x4hsd9pjlfg6t6t5y3dwxq6mz',
+        'thor1d5s7kqhgncwve3hvfm0qzg8txuh7lrn4tk2sjp'
+      ];
+      const sampleProviders = [
+        { totalE8: 41_500_000_000_000, ageDays: 184, txCount: 4 },
+        { totalE8: 32_800_000_000_000, ageDays: 142, txCount: 3 },
+        { totalE8: 28_400_000_000_000, ageDays: 198, txCount: 5 },
+        { totalE8: 22_900_000_000_000, ageDays: 96,  txCount: 2 },
+        { totalE8: 18_700_000_000_000, ageDays: 73,  txCount: 2 },
+        { totalE8: 14_200_000_000_000, ageDays: 51,  txCount: 1 },
+        { totalE8:  9_800_000_000_000, ageDays: 38,  txCount: 1 },
+        { totalE8:  6_300_000_000_000, ageDays: 22,  txCount: 1 }
+      ];
+      const totalDeposited = sampleProviders.reduce((a, b) => a + b.totalE8, 0);
+      const grossYieldRatio = (grossLPapy / 100) * (90 / 365); // last 90 days approximation
+      const investorYieldRatio = (investorAPY / 100) * (90 / 365);
+      const providers = sampleProviders.map((p, i) => {
+        const grossEarningsE8 = Math.round(p.totalE8 * grossYieldRatio * (0.85 + Math.random() * 0.30));
+        const investorEarningsE8 = Math.round(p.totalE8 * investorYieldRatio * (0.85 + Math.random() * 0.30));
+        return {
+          addr: sampleAddrs[i],
+          totalE8: p.totalE8,
+          share: p.totalE8 / totalDeposited,
+          grossEarningsE8,
+          investorEarningsE8,
+          currentValueE8: p.totalE8 + investorEarningsE8,
+          grossGrowthPct: (grossEarningsE8 / p.totalE8) * 100,
+          investorGrowthPct: (investorEarningsE8 / p.totalE8) * 100,
+          firstDate: new Date(now - p.ageDays * day),
+          daysIn: p.ageDays,
+          txCount: p.txCount
+        };
+      });
+      renderDepositors(providers, totalDeposited);
+
+      // ─── Bonded nodes ───
+      const sampleNodes = [
+        { address: 'thor1node8e7fgmvznvcjklq3p4tvxzd6c5wnt5h2k7r', bond: 470_000_000_000_000, status: 'Active' },
+        { address: 'thor1node9w4vxqckh2tzj8mfpr3qy7gdcw5xn4l6k8p', bond: 312_000_000_000_000, status: 'Active' },
+        { address: 'thor1node5xc8bnvkj3hgwq7zd5fyt2rmplvsx9c4q3t', bond: 268_500_000_000_000, status: 'Active' },
+        { address: 'thor1node3p7yd6m4nvkqj9zh8sg2rw5xtvc7kfb3q5x', bond: 218_000_000_000_000, status: 'Active' },
+        { address: 'thor1node2k6vmcq8thj4yr7zwf9dn3pgsx5lvb2c8q4t', bond: 196_500_000_000_000, status: 'Active' },
+        { address: 'thor1nodeh5w9vmcnk3jq8zg4tx7rsd2fp6ylvb5c3qx', bond: 158_000_000_000_000, status: 'Active' },
+        { address: 'thor1node7qm5vcjxh4kn9zg3wt8sf2dypl6vbc5x3qrt', bond: 137_000_000_000_000, status: 'Active' },
+        { address: 'thor1node4vc8qkmnj6h3yg7zwf2srtxdpl9vb5c4qx3t', bond: 100_000_000_000_000, status: 'Standby' },
+        { address: 'thor1node6km3vcqxh8jn4yg9zw7tsf2dpl5vb3c6qx2r', bond:               0, status: 'Standby' }
+      ];
+      renderNodes(sampleNodes);
+
+      // ─── Recent exits ───
+      const sampleSwaps = [];
+      const recipients = [
+        ['thor1exitxyzf8m6vqcwh3jk9p4tg7nrdsl5xb2c4q', '7C4DF92A8B6E1F3D5A8C9E2F4B6D8A1C3E5F7B9D'],
+        ['thor1exit2qm5vcjxh8kn9zg3wt6sf2dypl4vbc7x3', 'B8E2F4A6C8D1E3F5A7C9B2D4F6A8C1E3F5B7D9A2'],
+        ['thor1exit5x3qm8vcjkn4hg9zw7tsf2dpl6vbc5x2t', 'D4F6A8C1E3F5B7D9A2C4E6F8B1D3F5A7C9E2B4D6'],
+        ['thor1exit9k6vmcq3thj4yr7zwf2dn5pgsx8lvb6c4', 'F8B1D3F5A7C9E2B4D6F8A1C3E5B7D9F2A4C6E8B1'],
+        ['thor1exit3p7yd9m4nvkqj6zh8sg2rw5xtvc7kfb4q', 'A2C4E6F8B1D3F5A7C9E2B4D6F8A1C3E5B7D9F2A4'],
+        ['thor1exith5w9vmcnk3jq8zg4tx7rsd6fp2ylvb5c3', 'C6E8B1D3F5A7C9E2B4D6F8A1C3E5B7D9F2A4C6E8'],
+        ['thor1exit7qm5vcjxh4kn9zg3wt8sf2dyp6vbc5x3r', 'B7D9F2A4C6E8B1D3F5A7C9E2B4D6F8A1C3E5B7D9'],
+        ['thor1exit4vc8qkmnj6h3yg7zwf2srtxdpl9vb5c4q', 'A1C3E5B7D9F2A4C6E8B1D3F5A7C9E2B4D6F8A1C3'],
+        ['thor1exit6km3vcqxh8jn4yg9zw7tsf2dpl5vb3c6q', 'F2A4C6E8B1D3F5A7C9E2B4D6F8A1C3E5B7D9F2A4'],
+        ['thor1exit8n2vcqxh4jm9kg7zw5tsf3dpl6vbc4x2t', 'C9E2B4D6F8A1C3E5B7D9F2A4C6E8B1D3F5A7C9E2'],
+        ['thor1exit1y6vmcqxh8jn3kg5zw7tsf4dpl2vbc9x6', 'D6F8A1C3E5B7D9F2A4C6E8B1D3F5A7C9E2B4D6F8'],
+        ['thor1exit4t9vmcqxh2jn6kg8zw3tsf5dpl7vbc1x4', 'A4C6E8B1D3F5A7C9E2B4D6F8A1C3E5B7D9F2A4C6']
+      ];
+      const swapNetVolumes = [38_900, 24_500, 18_700, 14_200, 12_800, 9_650, 8_400, 6_300, 5_100, 3_900, 2_750, 1_400];
+      let cursor = now - 60 * 60 * 1000;
+      swapNetVolumes.forEach((amt, i) => {
+        cursor -= (1 + Math.floor(Math.random() * 60)) * 60 * 60 * 1000; // step back 1-60h
+        const netE8 = amt * 1e8;
+        const grossE8 = Math.round(netE8 / 0.95);
+        const feeE8 = grossE8 - netE8;
+        sampleSwaps.push({
+          dateMs: cursor,
+          recipient: recipients[i][0],
+          txId: recipients[i][1],
+          netPayoutE8: netE8,
+          grossExitE8: grossE8,
+          feeRetainedE8: feeE8
+        });
+      });
+      redemptionStatus = 'ready';
+      redemptionVolume30dE8 = sampleSwaps.reduce((s, x) => s + x.grossExitE8, 0);
+      redemptionCount30d = sampleSwaps.length;
+      renderSwaps(sampleSwaps);
+
+      // ─── Status pills + footer ───
+      setStatusPill('usd-status', 'cached', 'Demo');
+      setStatusPill('yield-status', 'cached', 'Demo');
+      setStatusPill('source-health-status', 'cached', 'Demo');
+      setStatusPill('providers-sync-status', 'cached', 'Demo');
+      setText('usd-status-detail', 'Demo data — start `python3 server.py` for live values.');
+      setText('yield-status-detail', 'Demo data — start `python3 server.py` for live values.');
+      setText('source-health-detail', 'Demo data — start `python3 server.py` for live values.');
+      setText('last-update', 'Demo data — sample values for layout preview');
+
+      lastSuccessfulFetch = Date.now();
+      hasCompletedInitialHydration = true;
+      updateStaleChip();
+    }
+
+    // ─── Demo mode opt-in ───
+    const DEMO_MODE = new URLSearchParams(location.search).has('demo');
+    if (DEMO_MODE) {
+      fetchAll = function demoFetch() { populateDemo(); return Promise.resolve(); };
+    }
+
+    setInterval(updateStaleChip, 30 * 1000);
+    fetchAll();
+    setInterval(fetchAll, REFRESH_INTERVAL_MS);
+  </script>
+</body>
+</html>
